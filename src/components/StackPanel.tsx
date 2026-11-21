@@ -17,7 +17,7 @@ export default function StackPanel() {
 
   return (
     <div className="page">
-      <PageClose title="Stack & folder" />
+      <PageClose title="Stack & folder" help="stack" />
       <p className="muted">Semua scaffold memakai <code>@latest</code>. Tidak ada nomor versi yang dikunci di sini — lockfile project yang menguncinya saat dibuat.</p>
       {CATS.map((c) => {
         const sel = p.stack[c]

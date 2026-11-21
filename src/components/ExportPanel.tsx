@@ -17,7 +17,7 @@ export default function ExportPanel() {
 
   return (
     <div className="page export">
-      <PageClose title="Saran & export" />
+      <PageClose title="Saran & export" help="export" />
       <section className="card">
         <div className="page-head">
           <h2>Ringkasan &amp; saran <small className="muted">{count('error')} wajib · {count('warn')} perhatian · {count('tip')} saran</small></h2>

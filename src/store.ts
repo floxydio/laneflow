@@ -62,7 +62,8 @@ interface State {
   setProject: (id: string) => void
   setFlow: (id: string) => void
   select: (node: string | null, edge: string | null) => void
-  addProject: () => void
+  addProject: (name?: string, description?: string) => void
+  renameProject: (id: string, name: string) => void
   importProject: (p: Project) => void
   deleteProject: (id: string) => void
   patchProject: (patch: Partial<Project>) => void
@@ -120,7 +121,7 @@ export const useStore = create<State>()(
         projects: [first],
         projectId: first.id,
         flowId: first.flows[0].id,
-        tab: 'flows',
+        tab: 'home',
         selectedNode: null,
         selectedEdge: null,
         setTab: (tab) => set({ tab }),
@@ -130,8 +131,10 @@ export const useStore = create<State>()(
         },
         setFlow: (flowId) => set({ flowId, selectedNode: null, selectedEdge: null }),
         select: (selectedNode, selectedEdge) => set({ selectedNode, selectedEdge }),
-        addProject: () => {
-          const p = newProject()
+        renameProject: (id, name) => set((st) => ({ projects: st.projects.map((p) => (p.id === id && name.trim() ? { ...p, name: name.trim() } : p)) })),
+        addProject: (name, description) => {
+          const p = newProject(name?.trim() || 'Project Baru')
+          if (description) p.description = description
           set((s) => ({ projects: [...s.projects, p], projectId: p.id, flowId: p.flows[0].id, tab: 'flows', past: [], future: [] }))
         },
         importProject: (p) => {

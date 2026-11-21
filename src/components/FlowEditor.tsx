@@ -10,6 +10,7 @@ import { TEMPLATES } from '../templates'
 import { toTemplate } from '../savedTemplates'
 import { flowLanes } from '../layout'
 import { ActorsSide, ProjectSide, TemplatesSide } from './SideTabs'
+import { HelpButton } from './Dialogs'
 import { KIND_COLOR, KindIcon } from './icons'
 
 const KINDS: { k: StepKind; label: string; hint: string }[] = [
@@ -292,6 +293,7 @@ function Canvas() {
     <div className={`editor ${showSide ? 'with-side' : ''}`}>
       <div className="canvas" ref={canvasRef}>
         <div className="tools">
+          <HelpButton topic="flow" />
           <button title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={undo}>Undo</button>
           <button title="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={redo}>Redo</button>
           <button title="Rapikan posisi node" onClick={() => { autoLayout(); setTimeout(resetView, 50) }}>Rapikan</button>
@@ -340,7 +342,7 @@ export default function FlowEditor() {
           <option value="">Dari template…</option>
           {[...new Set(allTpl.map((t) => t.group))].map((g) => (
             <optgroup key={g} label={g}>
-              {allTpl.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {allTpl.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id} title={t.desc}>{t.name}</option>)}
             </optgroup>
           ))}
         </select>

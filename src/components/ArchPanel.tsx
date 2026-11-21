@@ -55,7 +55,7 @@ export default function ArchPanel() {
   const [sec, setSec] = useState<Section>('dashboards')
   return (
     <div className="page">
-      <PageClose title="Arsitektur data & dashboard" />
+      <PageClose title="Arsitektur data & dashboard" help="arch" />
       <nav className="seg" style={{ marginBottom: 14, width: 'fit-content' }}>
         {TABS.map((t) => <button key={t.id} className={sec === t.id ? 'on' : ''} onClick={() => setSec(t.id)}>{t.label} <small>{a[t.id].length}</small></button>)}
       </nav>

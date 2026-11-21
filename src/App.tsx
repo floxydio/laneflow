@@ -1,22 +1,50 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ExportPanel from './components/ExportPanel'
 import FlowEditor from './components/FlowEditor'
 import StackPanel from './components/StackPanel'
 import ArchPanel from './components/ArchPanel'
+import Home from './components/Home'
+import { NameDialog } from './components/Dialogs'
 import { useStore } from './store'
 import { downloadProject, parseProject } from './exporter'
 import type { Tab } from './types'
 
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'home', label: 'Home' },
   { id: 'flows', label: 'Flow' },
   { id: 'arch', label: 'Arsitektur' },
   { id: 'stack', label: 'Stack' },
   { id: 'export', label: 'Export' },
 ]
 
+/** Alamat per fitur (hash, agar jalan di hosting statis): #/ #/flow #/arsitektur #/stack #/export */
+const PATH: Record<Tab, string> = { home: '/', project: '/flow', flows: '/flow', arch: '/arsitektur', stack: '/stack', export: '/export' }
+const fromHash = (h: string): Tab => {
+  const p = h.replace(/^#/, '').split('?')[0].replace(/\/+$/, '') || '/'
+  return (Object.entries(PATH).find(([, v]) => v === p)?.[0] as Tab | undefined) ?? 'home'
+}
+
+// tab awal ditentukan dari alamat SEBELUM render pertama (bukan dari tab yang tersimpan di browser)
+useStore.setState({ tab: fromHash(typeof window === 'undefined' ? '' : window.location.hash) })
+
+type Dlg = { kind: 'new' } | { kind: 'rename'; id: string } | null
+
 export default function App() {
-  const { projects, projectId, tab, setTab, setProject, addProject, deleteProject, importProject } = useStore()
+  const { projects, projectId, tab, setTab, setProject, addProject, renameProject, deleteProject, importProject } = useStore()
   const file = useRef<HTMLInputElement>(null)
+  const [dlg, setDlg] = useState<Dlg>(null)
+
+  // sinkron tab <-> alamat; tombol back/forward browser ikut bekerja
+  useEffect(() => {
+    const onHash = () => setTab(fromHash(window.location.hash))
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [setTab])
+  useEffect(() => {
+    const want = '#' + PATH[tab]
+    if (window.location.hash !== want) window.location.hash = want
+  }, [tab])
+
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
@@ -29,15 +57,18 @@ export default function App() {
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [])
+
+  const renaming = dlg?.kind === 'rename' ? projects.find((p) => p.id === dlg.id) : undefined
   return (
     <div className="app">
       <header>
         <div className="h-left">
-          <div className="logo" aria-hidden /><span className="wordmark">Laneflow</span>
-          <select className="proj" value={projectId} onChange={(e) => setProject(e.target.value)}>
+          <a className="brand" href="#/" title="Ke halaman Home"><div className="logo" aria-hidden /><span className="wordmark">Laneflow</span></a>
+          <select className="proj" value={projectId} onChange={(e) => setProject(e.target.value)} aria-label="Project aktif">
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <button className="ghost small" onClick={addProject}>Baru</button>
+          <button className="ghost small" title="Ubah nama project ini" onClick={() => setDlg({ kind: 'rename', id: projectId })}>Ubah nama</button>
+          <button className="ghost small" onClick={() => setDlg({ kind: 'new' })}>Baru</button>
           <select className="tpl" value="" onChange={(e) => {
             const v = e.target.value
             const cur = projects.find((x) => x.id === projectId)
@@ -53,7 +84,7 @@ export default function App() {
           <input ref={file} type="file" accept=".json,.yaml,.yml" hidden onChange={async (e) => {
             const f = e.target.files?.[0]
             if (!f) return
-            try { importProject(parseProject(await f.text())) } catch (err) { alert('File tidak valid: ' + (err as Error).message) }
+            try { importProject(parseProject(await f.text())); setTab('flows') } catch (err) { alert('File tidak valid: ' + (err as Error).message) }
             e.target.value = ''
           }} />
         </div>
@@ -63,11 +94,20 @@ export default function App() {
         <div className="h-right"><button className="primary" onClick={() => setTab('export')}>Export ke ai/</button></div>
       </header>
       <main>
+        {tab === 'home' && <Home onNew={() => setDlg({ kind: 'new' })} onOpenFile={() => file.current?.click()} onRename={(id) => setDlg({ kind: 'rename', id })} />}
         {(tab === 'flows' || tab === 'project') && <FlowEditor />}
         {tab === 'arch' && <ArchPanel />}
         {tab === 'stack' && <StackPanel />}
         {tab === 'export' && <ExportPanel />}
       </main>
+      {dlg?.kind === 'new' && (
+        <NameDialog title="Project baru" withDesc confirmLabel="Buat project" onClose={() => setDlg(null)}
+          onSubmit={(name, desc) => { addProject(name, desc); setDlg(null) }} />
+      )}
+      {renaming && (
+        <NameDialog title="Ubah nama project" initial={renaming.name} confirmLabel="Simpan" onClose={() => setDlg(null)}
+          onSubmit={(name) => { renameProject(renaming.id, name); setDlg(null) }} />
+      )}
     </div>
   )
 }

@@ -60,7 +60,7 @@ export interface Project {
   meta?: { client: string; author: string; version: string; dayRate: string; factor: string }
 }
 
-export type Tab = 'project' | 'flows' | 'arch' | 'stack' | 'export'
+export type Tab = 'home' | 'project' | 'flows' | 'arch' | 'stack' | 'export'
 
 export interface DbTable { id: string; name: string; purpose: string; columns: string; indexes: string } // columns: "nama|tipe|constraint" per baris
 export interface RedisKey { id: string; key: string; type: string; ttl: string; purpose: string }

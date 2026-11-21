@@ -89,6 +89,12 @@ Template kripto, LMS, dan microservice berbasis praktik umum, bukan spesifikasi 
 
 Riwayat perubahan, terbaru di atas.
 
+### 21 November 2026 — halaman Home dan bantuan
+- **Halaman Home** sebagai halaman awal: penjelasan kenapa Laneflow dibuat, fitur dan kapan memakainya, daftar project, daftar template beserta deskripsinya, pintasan keyboard, dan catatan privasi.
+- **Alamat per fitur** (hash, jalan di hosting statis): `#/` Home, `#/flow`, `#/arsitektur`, `#/stack`, `#/export`. Bisa di-bookmark dan dibuka langsung; tombol Back / Forward browser ikut bekerja.
+- **Tombol ? bantuan** di tiap halaman: tujuan, cara pakai, tips, dan legenda jenis langkah di halaman Flow.
+- **Nama project** dapat ditentukan saat membuat project dan diubah kapan saja (header atau daftar di Home), lewat dialog, bukan lagi "Project Baru" yang tidak bisa diganti.
+
 ### 21 November 2026 — pembaruan lanjutan
 - **Kode turunan** dari skema dan flow (`generated/`): migrasi SQL PostgreSQL / MySQL, schema ORM (Prisma, TypeORM, GORM, Django, Laravel), dan OpenAPI 3.1. Divalidasi pada 5 skema contoh: SQL dijalankan di PostgreSQL (PGlite), Prisma 7 `validate`, TypeORM dikompilasi `tsc`, GORM `gofmt` + `go vet`, OpenAPI `swagger-parser`. MySQL, Django, dan Laravel dihasilkan tetapi belum dieksekusi.
 - **Matriks izin** role × endpoint di `ai/10-permission-matrix.md`.
