@@ -331,7 +331,7 @@ export default function FlowEditor() {
       <div className="flowtabs">
         {p.flows.map((f) => (
           <div key={f.id} className={`ftab ${f.id === (flow?.id ?? flowId) ? 'on' : ''}`}>
-            <button onClick={() => setFlow(f.id)}>{f.name}</button>
+            <button title={f.name} onClick={() => setFlow(f.id)}>{f.name}</button>
             {p.flows.length > 1 && (
               <button className="x" title="Tutup / hapus flow ini" onClick={() => confirm(`Hapus flow "${f.name}"?`) && deleteFlow(f.id)}>×</button>
             )}
