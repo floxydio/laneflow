@@ -20,6 +20,7 @@ export interface Template {
 const PALETTE = ['#5b8def', '#2fb8a6', '#e0a63b', '#e5534b', '#a77bf0', '#ff6d5a', '#84cc16', '#06b6d4']
 const uid = () => Math.random().toString(36).slice(2, 10)
 import { COL, flowLanes, layoutColumns } from './layout'
+import { allOpts } from './catalog'
 const LANE = 180
 const laneY = (i: number) => i * LANE + 45
 
@@ -121,7 +122,9 @@ export function applyExtras(p: Project, tpl: Template): Project {
     web: p.stack.web || t.web || '', mobile: p.stack.mobile || t.mobile || '', backend: p.stack.backend || t.backend || '',
     database: p.stack.database || t.database || '', infra: p.stack.infra || t.infra || '',
     extras: [...new Set([...p.stack.extras, ...(t.extras ?? [])])],
+    opts: p.stack.opts,
   }
+  stack.opts = { ...allOpts(stack), ...(p.stack.opts ?? {}) }
   return { ...p, actors, architecture, stack }
 }
 

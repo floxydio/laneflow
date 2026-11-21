@@ -1,8 +1,11 @@
 import JSZip from 'jszip'
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml'
 import type { Actor, Flow, Project, StepData } from './types'
-import { EXTRAS, STACKS, CATEGORY_LABEL, getStack, type Category } from './catalog'
+import { EXTRAS, STACKS, CATEGORY_LABEL, getStack, resolveOpts, choiceSummary, type Category } from './catalog'
 import { analyze } from './lint'
+import { permissionMatrixMd } from './apispec'
+import { generatedFiles } from './generated'
+import { normalizeProject } from './normalize'
 
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'untitled'
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean)
@@ -111,9 +114,13 @@ function stackMd(p: Project): string {
   cats.forEach((c) => {
     const o = getStack(s[c])
     if (!o) return
+    const op = resolveOpts(o, s.opts)
+    const sum = choiceSummary(o, op)
+    const sc = o.scaffold(op), nt = o.notes(op)
     md.push(`## ${CATEGORY_LABEL[c]}: ${o.label}`, '', o.desc, '')
-    if (o.scaffold.length) md.push('**Scaffold:**', '```bash', ...o.scaffold, '```', '')
-    if (o.notes.length) md.push('**Catatan:**', ...o.notes.map((n) => `- ${n}`), '')
+    if (sum.length) md.push('**Pilihan:**', ...sum.map((x) => `- ${x}`), '')
+    if (sc.length) md.push('**Scaffold:**', '```bash', ...sc, '```', '')
+    if (nt.length) md.push('**Catatan:**', ...nt.map((n) => `- ${n}`), '')
   })
   const ex = EXTRAS.filter((e) => s.extras.includes(e.id))
   if (ex.length) md.push('## Kapabilitas tambahan', '', ...ex.map((e) => `- **${e.label}** — ${e.desc}`), '')
@@ -126,7 +133,7 @@ function foldersMd(p: Project): string {
   md.push('## Monorepo root', '```', `${slug(p.name)}/`, ...(['web', 'mobile', 'backend', 'infra'] as const).filter((k) => (k === 'web' ? s.web : k === 'mobile' ? s.mobile : k === 'backend' ? s.backend : s.infra || s.database)).map((k) => `├─ ${k === 'web' ? 'web' : k === 'mobile' ? 'app' : k === 'backend' ? 'api' : 'infra'}/`), '├─ ai/                      # dokumen ini (konteks untuk AI)', '├─ docs/', '└─ README.md', '```', '')
   ;(['web', 'mobile', 'backend', 'database', 'infra'] as Category[]).forEach((c) => {
     const o = getStack(s[c])
-    if (o) md.push(`## ${CATEGORY_LABEL[c]} — ${o.label}`, '', '```', o.folders, '```', '')
+    if (o) md.push(`## ${CATEGORY_LABEL[c]} — ${o.label}`, '', '```', o.folders(resolveOpts(o, s.opts)), '```', '')
   })
   return md.join('\n')
 }
@@ -224,7 +231,7 @@ function planMd(p: Project): string {
 
 function agentsMd(p: Project): string {
   const s = p.stack
-  const picked = (['web', 'mobile', 'backend', 'database', 'infra'] as Category[]).map((c) => getStack(s[c])?.label && `${CATEGORY_LABEL[c]}: ${getStack(s[c])!.label}`).filter(Boolean)
+  const picked = (['web', 'mobile', 'backend', 'database', 'infra'] as Category[]).map((c) => { const o = getStack(s[c]); if (!o) return ''; const sum = choiceSummary(o, resolveOpts(o, s.opts)); return `${CATEGORY_LABEL[c]}: ${o.label}${sum.length ? ' (' + sum.join('; ') + ')' : ''}` }).filter(Boolean)
   return `# AGENTS.md — ${p.name}
 
 Dokumen ini adalah **sumber kebenaran** untuk AI coding agent. Baca seluruh folder \`ai/\` sebelum menulis kode.
@@ -242,6 +249,10 @@ ${s.extras.length ? '\nKapabilitas: ' + EXTRAS.filter((e) => s.extras.includes(e
 3. \`flows/*.md\` — alur bisnis detail (diagram + langkah)
 4. \`02-tech-stack.md\` dan \`03-folder-structure.md\`
 5. \`05-suggestions.md\` — celah yang masih terbuka
+6. \`06-implementation-plan.md\` — checklist kerja per flow
+7. \`07-database.md\`, \`08-redis-kafka.md\`, \`09-dashboards.md\` — skema data, cache/event, dan layar per role
+8. \`10-permission-matrix.md\` — role × endpoint (terapkan di server, bukan hanya di UI)
+9. \`../generated/\` (bila ada) — kerangka SQL, ORM, dan OpenAPI hasil turunan; tinjau sebelum dipakai
 
 ## Aturan kerja
 - **Versi:** selalu pakai versi latest stable via perintah scaffold \`@latest\`; jangan menebak nomor versi. Biarkan lockfile mengunci.
@@ -319,12 +330,14 @@ export function buildFiles(p: Project): ExportFile[] {
     { path: 'ai/07-database.md', content: dbMd(p) },
     { path: 'ai/08-redis-kafka.md', content: cacheMsgMd(p) },
     { path: 'ai/09-dashboards.md', content: dashboardsMd(p) },
+    { path: 'ai/10-permission-matrix.md', content: permissionMatrixMd(p) },
   ]
   // overview links harus cocok dengan nama file flow
   files[2].content = files[2].content.replace(/\]\(flows\/([^)]+)\.md\)/g, (_m, s) => {
     const i = p.flows.findIndex((f) => slug(f.name) === s)
     return `](flows/${String(i + 1).padStart(2, '0')}-${s}.md)`
   })
+  files.push(...generatedFiles(p))
   return files
 }
 
@@ -354,16 +367,16 @@ export const serializeProject = (p: Project, fmt: 'json' | 'yaml') =>
 
 /** Terima JSON atau YAML (otomatis dikenali). */
 export function parseProject(text: string): Project {
-  const raw = (text.trim().startsWith('{') ? JSON.parse(text) : parseYaml(text)) as Project & { laneflow?: number; flowMaker?: number }
-  if (!raw || !Array.isArray(raw.actors) || !Array.isArray(raw.flows)) throw new Error('Bukan file Laneflow')
-  const { laneflow: _v, flowMaker: _w, ...p } = raw
-  return { ...p, stack: { ...{ web: '', mobile: '', backend: '', database: '', infra: '', extras: [] as string[] }, ...(p.stack ?? {}) }, flows: p.flows.map((f) => ({ ...f, nodes: f.nodes ?? [], edges: f.edges ?? [] })) }
+  let raw: unknown
+  try { raw = text.trim().startsWith('{') ? JSON.parse(text) : parseYaml(text) } catch (e) { throw new Error('Sintaks YAML/JSON tidak valid: ' + (e as Error).message.split('\n')[0]) }
+  return normalizeProject(raw)
 }
 
 export function downloadProject(p: Project, fmt: 'json' | 'yaml') {
   save(new Blob([serializeProject(p, fmt)], { type: fmt === 'json' ? 'application/json' : 'text/yaml' }), `${slug(p.name)}.flow.${fmt === 'json' ? 'json' : 'yaml'}`)
 }
 
+export const saveBlob = (blob: Blob, name: string) => save(blob, name)
 function save(blob: Blob, name: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)

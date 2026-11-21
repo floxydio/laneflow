@@ -7,8 +7,9 @@ import '@xyflow/react/dist/style.css'
 import { LANE_H, NODE_W, laneY, useFlow, useProject, useStore } from '../store'
 import type { StepKind, StepNode } from '../types'
 import { TEMPLATES } from '../templates'
+import { toTemplate } from '../savedTemplates'
 import { flowLanes } from '../layout'
-import { ActorsSide, ProjectSide } from './SideTabs'
+import { ActorsSide, ProjectSide, TemplatesSide } from './SideTabs'
 import { KIND_COLOR, KindIcon } from './icons'
 
 const KINDS: { k: StepKind; label: string; hint: string }[] = [
@@ -101,7 +102,7 @@ function Inspector({ onClose }: { onClose: () => void }) {
   const p = useProject()
   const flow = useFlow()
   const { selectedNode, selectedEdge, patchStep, patchFlow, setFlowGraph, select } = useStore()
-  const [view, setView] = useState<'flow' | 'actors' | 'project'>('flow')
+  const [view, setView] = useState<'flow' | 'actors' | 'project' | 'tpl'>('flow')
   const [nodeTab, setNodeTab] = useState<'main' | 'rules'>('main')
   const node = flow.nodes.find((n) => n.id === selectedNode)
   const edge = flow.edges.find((e) => e.id === selectedEdge)
@@ -122,12 +123,13 @@ function Inspector({ onClose }: { onClose: () => void }) {
     return (
       <aside className="side">
         <div className="side-head"><nav className="seg mini grow">
-          {([['flow', 'Flow'], ['actors', 'Aktor'], ['project', 'Project']] as const).map(([k, l]) => (
+          {([['flow', 'Flow'], ['actors', 'Aktor'], ['project', 'Project'], ['tpl', 'Template']] as const).map(([k, l]) => (
             <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>
           ))}
         </nav><button className="ghost small" onClick={onClose}>Tutup</button></div>
         {view === 'actors' && <ActorsSide />}
         {view === 'project' && <ProjectSide />}
+        {view === 'tpl' && <TemplatesSide />}
         {view === 'flow' && (
           <>
             <label>Nama flow<input value={flow.name} onChange={(e) => patchFlow(flow.id, { name: e.target.value })} /></label>
@@ -318,7 +320,9 @@ function Canvas() {
 
 export default function FlowEditor() {
   const p = useProject()
-  const { flowId, setFlow, addFlow, deleteFlow, addFromTemplate } = useStore()
+  const { flowId, setFlow, addFlow, deleteFlow, addFromTemplate, customTemplates } = useStore()
+  const mine = customTemplates.map(toTemplate)
+  const allTpl = [...mine, ...TEMPLATES]
   const flow = useFlow()
   return (
     <div className="flows-wrap">
@@ -332,11 +336,11 @@ export default function FlowEditor() {
           </div>
         ))}
         <button className="ghost" onClick={addFlow}>+ Flow</button>
-        <select className="tpl" value="" onChange={(e) => { const t = TEMPLATES.find((x) => x.id === e.target.value); if (t) addFromTemplate(t) }}>
+        <select className="tpl" value="" onChange={(e) => { const t = allTpl.find((x) => x.id === e.target.value); if (t) addFromTemplate(t) }}>
           <option value="">Dari template…</option>
-          {[...new Set(TEMPLATES.map((t) => t.group))].map((g) => (
+          {[...new Set(allTpl.map((t) => t.group))].map((g) => (
             <optgroup key={g} label={g}>
-              {TEMPLATES.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {allTpl.filter((t) => t.group === g).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </optgroup>
           ))}
         </select>

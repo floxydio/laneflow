@@ -4,6 +4,7 @@ import type { Actor, Architecture, Flow, Project, StepData, StepKind, StepNode, 
 import { emptyArch } from './types'
 import { seedProject } from './seed'
 import type { Template } from './build'
+import type { SavedTemplate } from './savedTemplates'
 import { applyExtras, dropUntouchedDefaults, instantiate } from './build'
 import { COL, flowLanes, layoutColumns } from './layout'
 
@@ -79,6 +80,10 @@ interface State {
   redo: () => void
   pushHistory: () => void
   holdHistory: (v: boolean) => void
+  customTemplates: SavedTemplate[]
+  addCustomTemplate: (t: SavedTemplate) => void
+  removeCustomTemplate: (id: string) => void
+  importCustomTemplates: (l: SavedTemplate[]) => void
   picker: boolean
   setPicker: (v: boolean) => void
   autoLayout: () => void
@@ -198,6 +203,10 @@ export const useStore = create<State>()(
             flowId: next.flows.some((f) => f.id === s.flowId) ? s.flowId : (next.flows[0]?.id ?? ''), selectedNode: null, selectedEdge: null,
           }
         }),
+        customTemplates: [],
+        addCustomTemplate: (t) => set((s) => ({ customTemplates: [...s.customTemplates, t] })),
+        removeCustomTemplate: (id) => set((s) => ({ customTemplates: s.customTemplates.filter((t) => t.id !== id) })),
+        importCustomTemplates: (l) => set((s) => ({ customTemplates: [...s.customTemplates, ...l] })),
         picker: false,
         setPicker: (picker) => set({ picker }),
         autoLayout: () => {
@@ -255,7 +264,7 @@ export const useStore = create<State>()(
         patchStack: (patch) => upd((p) => ({ ...p, stack: { ...p.stack, ...patch } })),
       }
     },
-    { name: 'flow-maker-v1', partialize: (s) => ({ projects: s.projects, projectId: s.projectId, flowId: s.flowId, tab: s.tab }) },
+    { name: 'flow-maker-v1', partialize: (s) => ({ projects: s.projects, projectId: s.projectId, flowId: s.flowId, tab: s.tab, customTemplates: s.customTemplates }) },
   ),
 )
 

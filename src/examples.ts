@@ -52,7 +52,7 @@ export const EXAMPLES: ExampleSpec[] = [
     desc: 'Dompet digital: KYC, top-up VA, transfer P2P, penarikan ke bank, dan rekonsiliasi harian dengan ledger double-entry.',
     businessContext: 'E-wallet berlisensi: nasabah mendaftar dengan KYC bertingkat, mengisi saldo via virtual account, mentransfer, dan menarik ke bank. Semua pergerakan uang dicatat di ledger double-entry yang immutable. Risk engine menilai tiap transaksi, compliance meninjau kasus berisiko, dan Finance merekonsiliasi dengan gateway/bank setiap hari. Patuhi regulasi lokal (KYC/AML, perlindungan data).',
     templates: ['auth', 'fin-kyc', 'fin-topup', 'midtrans', 'fin-transfer', 'fin-payout', 'fin-recon'],
-    stack: { web: 'react-vite', mobile: 'flutter', backend: 'go', database: 'postgres', infra: 'terraform-aws', extras: ['auth-jwt', 'redis', 'kafka', 'outbox', 'webhook', 'ledger', 'audit', 'notif', 'openapi', 'observability', 'cicd', 'e2e'] },
+    stack: { web: 'nextjs', mobile: 'flutter', backend: 'go', database: 'postgres', infra: 'terraform-aws', extras: ['auth-jwt', 'redis', 'kafka', 'outbox', 'webhook', 'ledger', 'audit', 'notif', 'openapi', 'observability', 'cicd', 'e2e'] },
     arch: walletArch,
     alias: { User: 'Customer', Midtrans: 'Bank / Payment Gateway' },
     actorNotes: {

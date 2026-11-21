@@ -1,0 +1,105 @@
+# Contoh file project Laneflow yang ditulis tangan (format ringkas).
+# Impor lewat: File… > Buka file. Posisi node dan warna dihitung otomatis.
+laneflow: 1
+name: Toko Kecil
+description: Toko online UMKM dengan pembayaran lewat payment gateway.
+businessContext: |
+  Pemilik toko menjual produk lewat web. Pembayaran lewat gateway lokal,
+  pengiriman manual oleh admin. Target awal 200 order per hari.
+
+actors:
+  - id: customer
+    name: Customer
+    kind: human            # human | system | external
+    jobdesc: Pembeli yang memesan produk.
+    responsibilities: [Memilih produk, Mengisi alamat, Membayar]   # boleh daftar atau teks
+    can: [Melihat order sendiri]
+    cannot: [Melihat order orang lain, Mengubah harga]
+  - id: admin
+    name: Admin Toko
+    kind: human
+    jobdesc: Mengelola stok dan pengiriman.
+    can: [Melihat semua order, Input resi]
+  - id: api
+    name: Backend System
+    kind: system
+  - id: pg
+    name: Payment Gateway
+    kind: external
+
+flows:
+  - id: checkout
+    name: Checkout & Pembayaran
+    trigger: Customer menekan Checkout
+    references:
+      - "Dokumentasi gateway: https://docs.midtrans.com/"
+    nodes:                  # boleh ditulis datar, tanpa "data:"
+      - { id: s,   kind: start,    actor: customer, title: Checkout }
+      - id: v
+        kind: system
+        actor: api
+        title: Validasi stok & harga
+        techRef: POST /orders
+        input: [cart_id, address_id]
+        output: [order_id, payment_url]
+        rules:
+          - Stok >= qty
+          - Harga selalu dari database, bukan dari client
+        errors:
+          - Stok kurang -> 409 beserta daftar item bermasalah
+      - { id: ok,  kind: decision, actor: api,      title: Stok cukup? }
+      - { id: pay, kind: external, actor: pg,       title: Customer membayar }
+      - id: wh
+        kind: system
+        actor: api
+        title: Terima webhook pembayaran
+        techRef: POST /webhooks/gateway
+        rules: [Verifikasi signature, Idempotent per order_id]
+        errors: [Signature salah -> 401 dan catat log]
+      - { id: pack, kind: action,  actor: admin,    title: Kemas dan input resi }
+      - { id: done, kind: end,     actor: customer, title: Barang diterima }
+      - { id: fail, kind: end,     actor: customer, title: Order dibatalkan }
+    edges:                  # [dari, ke, label opsional]
+      - [s, v]
+      - [v, ok]
+      - [ok, pay, Ya]       # cabang decision: edge pertama = Ya, kedua = Tidak
+      - [ok, fail, Tidak]
+      - [pay, wh, Bayar]
+      - [wh, pack]
+      - [pack, done]
+
+stack:
+  web: nextjs
+  backend: go
+  database: postgres
+  infra: docker
+  extras: [auth-jwt, redis, webhook, openapi]
+  opts:
+    web.css: tailwind
+    backend.http: fiber
+
+architecture:
+  tables:
+    - name: orders
+      purpose: Order pelanggan.
+      columns: |
+        id|uuid|PK
+        customer_id|uuid|FK users.id NOT NULL
+        status|varchar|PENDING / PAID / SHIPPED / DONE / CANCELLED
+        total|bigint|NOT NULL
+        created_at|timestamptz|NOT NULL
+      indexes: INDEX(status, created_at)
+    - name: users
+      purpose: Akun customer dan admin.
+      columns: |
+        id|uuid|PK
+        email|varchar|UNIQUE NOT NULL
+        role|varchar|customer / admin
+  redis:
+    - { key: "cart:{userId}", type: hash, ttl: 30 hari, purpose: Keranjang belanja }
+  dashboards:
+    - name: Order Masuk
+      role: Admin Toko
+      purpose: Memantau dan memproses order.
+      widgets: [Daftar order per status, Input resi, Cari by order id]
+      source: orders

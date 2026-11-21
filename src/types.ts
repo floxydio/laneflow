@@ -45,6 +45,7 @@ export interface StackSelection {
   database: string
   infra: string
   extras: string[]
+  opts?: Record<string, string> // pilihan turunan: state, router, ORM, CSS, dsb.
 }
 
 export interface Project {
@@ -56,6 +57,7 @@ export interface Project {
   flows: Flow[]
   stack: StackSelection
   architecture?: Architecture
+  meta?: { client: string; author: string; version: string; dayRate: string; factor: string }
 }
 
 export type Tab = 'project' | 'flows' | 'arch' | 'stack' | 'export'

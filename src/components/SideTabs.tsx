@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { useProject, useStore } from '../store'
+import { useRef, useState } from 'react'
+import { useFlow, useProject, useStore } from '../store'
+import { flowToSaved, parseTemplates, serializeTemplates } from '../savedTemplates'
 import type { ActorKind } from '../types'
 
 export function ActorsSide() {
@@ -56,6 +57,64 @@ export function ProjectSide() {
       <label>Business context
         <textarea rows={9} value={p.businessContext} placeholder="Siapa kliennya, masalah yang diselesaikan, istilah domain, aturan bisnis global, batasan (budget, deadline, regulasi)…" onChange={(e) => patchProject({ businessContext: e.target.value })} />
       </label>
+    </>
+  )
+}
+
+export function TemplatesSide() {
+  const p = useProject()
+  const flow = useFlow()
+  const { customTemplates, addCustomTemplate, removeCustomTemplate, importCustomTemplates } = useStore()
+  const [name, setName] = useState('')
+  const [roles, setRoles] = useState(true)
+  const [arch, setArch] = useState(false)
+  const [stack, setStack] = useState(false)
+  const [msg, setMsg] = useState('')
+  const file = useRef<HTMLInputElement>(null)
+  const hasArch = !!(p.architecture && (p.architecture.tables.length || p.architecture.kafka.length || p.architecture.redis.length || p.architecture.dashboards.length))
+  const save = () => {
+    if (!flow || !flow.nodes.length) { setMsg('Flow masih kosong.'); return }
+    addCustomTemplate(flowToSaved(p, flow, { name: name || flow.name, roles, arch: arch && hasArch, stack }))
+    setName(''); setMsg(`Tersimpan. Pilih lewat "Dari template…" di grup "Template saya".`)
+  }
+  const download = (list: typeof customTemplates, fname: string) => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([serializeTemplates(list)], { type: 'text/yaml' }))
+    a.download = fname
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  return (
+    <>
+      <p className="muted small">Simpan flow yang sering dipakai ulang antar klien, lalu tambahkan ke project lain dari menu "Dari template…".</p>
+      <label>Nama template<input value={name} placeholder={flow?.name ?? ''} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="check"><input type="checkbox" checked={roles} onChange={(e) => setRoles(e.target.checked)} /><span><b>Sertakan role aktor</b><small>Job desc, tanggung jawab, hak akses</small></span></label>
+      <label className="check"><input type="checkbox" checked={arch && hasArch} disabled={!hasArch} onChange={(e) => setArch(e.target.checked)} /><span><b>Sertakan arsitektur project</b><small>{hasArch ? 'Tabel, Redis, Kafka, dashboard (semuanya, bukan hanya milik flow ini)' : 'Belum ada data arsitektur'}</small></span></label>
+      <label className="check"><input type="checkbox" checked={stack} onChange={(e) => setStack(e.target.checked)} /><span><b>Sertakan saran stack</b><small>Hanya mengisi pilihan yang masih kosong</small></span></label>
+      <button className="primary" style={{ marginTop: 8 }} onClick={save}>Simpan flow "{flow?.name}" sebagai template</button>
+      {msg && <p className="muted small">{msg}</p>}
+
+      <h4 className="side-h">Template saya ({customTemplates.length})</h4>
+      {customTemplates.length === 0 && <p className="muted small">Belum ada.</p>}
+      {customTemplates.map((t) => (
+        <div key={t.id} className="actor-mini" style={{ borderLeftColor: 'var(--accent)' }}>
+          <div className="row"><b className="grow">{t.name}</b>
+            <button className="ghost small" onClick={() => download([t], `${t.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.template.yaml`)}>Ekspor</button>
+            <button className="ghost small danger" onClick={() => confirm(`Hapus template "${t.name}"?`) && removeCustomTemplate(t.id)}>Hapus</button>
+          </div>
+          <span className="muted small">{t.steps.length} step · {t.actors.length} aktor{t.roles ? ' · role' : ''}{t.archData ? ' · arsitektur' : ''}{t.stackData ? ' · stack' : ''}</span>
+        </div>
+      ))}
+      <div className="row" style={{ marginTop: 8 }}>
+        <button onClick={() => file.current?.click()}>Impor template…</button>
+        {customTemplates.length > 1 && <button className="ghost" onClick={() => download(customTemplates, 'template-saya.yaml')}>Ekspor semua</button>}
+      </div>
+      <input ref={file} type="file" accept=".yaml,.yml,.json" hidden onChange={async (e) => {
+        const f = e.target.files?.[0]
+        if (!f) return
+        try { const l = parseTemplates(await f.text()); importCustomTemplates(l); setMsg(`${l.length} template diimpor.`) } catch (err) { setMsg('Gagal: ' + (err as Error).message) }
+        e.target.value = ''
+      }} />
     </>
   )
 }

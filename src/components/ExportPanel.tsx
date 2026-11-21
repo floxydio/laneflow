@@ -2,6 +2,7 @@ import PageClose from './PageClose'
 import { useMemo, useState } from 'react'
 import { buildFiles, downloadProject, downloadZip } from '../exporter'
 import { analyze } from '../lint'
+import ClientDocs from './ClientDocs'
 import { useProject } from '../store'
 
 export default function ExportPanel() {
@@ -32,9 +33,11 @@ export default function ExportPanel() {
         </ul>
       </section>
 
+      <ClientDocs />
+
       <section className="card preview">
         <div className="filelist">
-          {files.map((f, i) => <button key={f.path} className={i === sel ? 'on' : ''} onClick={() => setSel(i)}>{f.path.replace('ai/', '')}</button>)}
+          {files.map((f, i) => <button key={f.path} className={i === sel ? 'on' : ''} onClick={() => setSel(i)}>{f.path.replace(/^ai\//, '')}</button>)}
         </div>
         <div className="filebody">
           <div className="row">

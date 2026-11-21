@@ -18,9 +18,22 @@ Satu lane = satu aktor/role (customer, seller, admin, sistem, layanan eksternal)
   - LMS: enroll, belajar & progres, quiz, publish kursus, sertifikat, refund
   - eCommerce: alur end-to-end semua role, checkout, fulfillment, retur, settlement, integrasi pengiriman JNE / J&T
 - **Arsitektur data:** skema database (diagram ER otomatis), pola key Redis, topic Kafka, dan dashboard per role (termasuk tempat melihat transaksi).
-- **Pilihan stack** dengan perintah scaffold `@latest` dan saran struktur folder (Next.js, React, Nuxt, SvelteKit, Angular, Flutter, Expo, NestJS, Go, Laravel, FastAPI, Hono, Spring Boot, PostgreSQL, MySQL, MongoDB, Docker, Terraform, Kubernetes, dan lainnya).
+- **Pilihan stack** bertingkat, dengan perintah scaffold `@latest` dan struktur folder yang menyesuaikan pilihan:
+  - Web: Next.js (App Router; Zustand atau Redux Toolkit, React Query ya/tidak), Nuxt.js (Pinia), Angular
+  - Mobile: Flutter (MVVM atau Repository Pattern; Bloc / Provider / Riverpod; go_router / auto_route), React Native (Expo), Jetpack Compose (Kotlin)
+  - Backend: NestJS (Fastify / Express; Prisma / TypeORM), Express TypeScript (Prisma / TypeORM), Golang (Fiber / Echo + GORM), Laravel, Django
+  - CSS web: Tailwind, Material UI, shadcn/ui, Ant Design, Bootstrap, Vuetify (khusus Nuxt)
+  - Database (PostgreSQL, MySQL, MongoDB) dan infra (Docker, Terraform AWS, Kubernetes, VPS)
+- **Template pribadi:** simpan flow (opsional beserta role, arsitektur, dan saran stack) sebagai template, pakai ulang di project lain, ekspor dan impor sebagai YAML.
+- **Kode turunan** dari skema dan flow (folder `generated/` di hasil export): migrasi SQL (PostgreSQL / MySQL), schema ORM sesuai backend (Prisma, TypeORM, GORM, Django, Laravel), dan kerangka OpenAPI 3.1 dari "Referensi teknis" tiap step. Ini kerangka awal: tinjau sebelum dipakai.
+- **Matriks izin** role × endpoint (turunan otomatis) di `ai/10-permission-matrix.md`.
+- **Dokumen klien:** BRD berbahasa Indonesia (.docx) dengan kode kebutuhan FR, diagram per flow, estimasi effort, risiko, dan tanda tangan. Estimasi bersifat heuristik dan bisa dikalibrasi dengan faktor produktivitas.
 - **Analisis otomatis**: flow tanpa Start/End, langkah buntu, decision tanpa cabang, role tanpa hak akses, dan saran stack.
 - **Simpan & buka project** sebagai YAML atau JSON. Data juga tersimpan otomatis di browser.
+
+## Membawa project yang sudah ada
+
+Project bisa diimpor dari YAML / JSON (File… > Buka file). Format ringkas yang ramah tulis tangan dan AI, daftar ID yang valid, dan prompt siap pakai ada di [docs/FORMAT.md](docs/FORMAT.md). Contoh: [examples/toko-kecil.laneflow.yaml](examples/toko-kecil.laneflow.yaml).
 
 ## Hasil export
 
@@ -71,6 +84,26 @@ Detail integrasi pihak ketiga (Midtrans, Xendit, DOKU, Biteship, J&T) disusun da
 - Biteship tidak mendokumentasikan tanda tangan HMAC untuk webhook.
 
 Template kripto, LMS, dan microservice berbasis praktik umum, bukan spesifikasi vendor tertentu. Sesuaikan dengan regulasi dan kebutuhan proyekmu.
+
+## Pembaruan
+
+Riwayat perubahan, terbaru di atas.
+
+### 21 November 2026 — pembaruan lanjutan
+- **Kode turunan** dari skema dan flow (`generated/`): migrasi SQL PostgreSQL / MySQL, schema ORM (Prisma, TypeORM, GORM, Django, Laravel), dan OpenAPI 3.1. Divalidasi pada 5 skema contoh: SQL dijalankan di PostgreSQL (PGlite), Prisma 7 `validate`, TypeORM dikompilasi `tsc`, GORM `gofmt` + `go vet`, OpenAPI `swagger-parser`. MySQL, Django, dan Laravel dihasilkan tetapi belum dieksekusi.
+- **Matriks izin** role × endpoint di `ai/10-permission-matrix.md`.
+- **Dokumen klien:** BRD berbahasa Indonesia (.docx) dengan kode FR, diagram per flow, estimasi effort heuristik, risiko, dan tanda tangan.
+- **Template pribadi:** simpan flow sebagai template (opsional dengan role, arsitektur, dan saran stack), ekspor dan impor YAML.
+- **Impor lebih toleran dan ketat:** format ringkas yang ramah tulis tangan dan AI (posisi, warna, dan handle diisi otomatis), kesalahan dilaporkan dengan lokasinya. Lihat [docs/FORMAT.md](docs/FORMAT.md).
+- **Katalog stack dirombak:** Web (Next.js dengan Zustand / Redux Toolkit dan React Query ya/tidak, Nuxt.js dengan Pinia, Angular), Mobile (Flutter dengan MVVM atau Repository Pattern, state Bloc / Provider / Riverpod, router go_router / auto_route; React Native Expo; Jetpack Compose), Backend (NestJS dengan Fastify / Express, Express, Golang dengan Fiber / Echo, Laravel, Django; ORM Prisma / TypeORM / GORM), serta pilihan CSS (Tailwind, MUI, shadcn/ui, Ant Design, Bootstrap, Vuetify khusus Nuxt).
+- Daftar "Urutan baca" di `AGENTS.md` dilengkapi dengan file 06 sampai 10 dan folder `generated/`.
+- Catatan: format Prisma mengikuti Prisma 7. Prisma 8 memakai alur berbeda dan belum divalidasi.
+
+### 21 November 2026 — rilis awal
+- Editor flow ala n8n dengan swimlane per aktor, tata letak otomatis (Rapikan), Undo / Redo, dan panel detail langkah.
+- Template: login, approval, CI/CD, pembayaran (Midtrans, Xendit, DOKU), fintech dan kripto, microservice saga, LMS, eCommerce (alur end-to-end semua role, checkout, fulfillment, retur, settlement, integrasi pengiriman JNE / J&T lewat Biteship atau langsung).
+- Arsitektur data: skema database dengan diagram ER, Redis, Kafka, dan dashboard per role.
+- Export folder `ai/` untuk AI agent; simpan dan buka project sebagai YAML / JSON.
 
 ## Kontribusi
 
