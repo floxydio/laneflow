@@ -1,43 +1,110 @@
-# Laneflow
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Laneflow: petakan alur bisnis per aktor, ekspor spesifikasi untuk AI agent, turunkan SQL, ORM, dan OpenAPI, susun BRD dan estimasi untuk klien" width="100%">
+</p>
 
-Alat berbasis web untuk **memetakan alur bisnis per aktor (swimlane)** dan mengubahnya menjadi **dokumen Markdown siap pakai untuk AI coding agent**. Dibuat untuk freelancer dan tech lead yang menangani proyek backend, mobile, web, sampai infrastruktur, di mana setiap proyek punya alur bisnis berbeda.
+<p align="center">
+  <b>Alat web untuk memetakan alur bisnis per aktor (swimlane)</b><br>
+  lalu mengubahnya menjadi <b>spesifikasi untuk AI coding agent</b> dan <b>dokumen untuk klien</b>.
+</p>
 
-Satu lane = satu aktor/role (customer, seller, admin, sistem, layanan eksternal). Setiap langkah punya deskripsi, aturan bisnis, error handling, referensi teknis, dan SLA. Hasil akhirnya adalah folder `ai/` yang bisa langsung dibaca Claude Code, Cursor, atau Codex sebagai sumber kebenaran sebelum menulis kode.
+<p align="center">
+  🧭 Flow &nbsp;·&nbsp; 🗄️ Arsitektur &nbsp;·&nbsp; 🧰 Stack &nbsp;·&nbsp; 📦 Export &nbsp;&nbsp;|&nbsp;&nbsp; berjalan 100% di browser, tanpa backend dan tanpa akun
+</p>
 
-> Status: awal (early). Berjalan sepenuhnya di browser, tanpa backend dan tanpa akun.
+<p align="center">
+  <a href="#-fitur">Fitur</a> ·
+  <a href="#-tampilan">Tampilan</a> ·
+  <a href="#-cara-kerja">Cara kerja</a> ·
+  <a href="#-mulai-cepat">Mulai cepat</a> ·
+  <a href="#-membawa-project-yang-sudah-ada">Impor project</a> ·
+  <a href="#-pembaruan">Pembaruan</a>
+</p>
 
-## Fitur
+---
 
-- **Editor flow ala n8n** dengan swimlane per aktor. Node bertipe Start, Aksi, Decision (cabang Ya/Tidak), Sistem, Data, Eksternal, dan End. Seret node ke lane lain untuk memindahkan tanggung jawab. Lane hanya menampilkan aktor yang dipakai flow itu.
-- **Rapikan** otomatis (tata letak tanpa tabrakan), **Undo / Redo** (Ctrl+Z, Ctrl+Shift+Z).
-- **Template flow** siap pakai, lengkap dengan role, tabel database, Redis, Kafka, dan dashboard:
+Dibuat untuk **freelancer dan tech lead** yang menangani backend, mobile, web, sampai infrastruktur, di mana setiap project punya alur bisnis berbeda. Satu lane adalah satu aktor atau role (customer, seller, admin, sistem, layanan eksternal). Setiap langkah punya deskripsi, aturan bisnis, penanganan kesalahan, referensi teknis, dan SLA. Hasil akhirnya adalah folder `ai/` yang bisa langsung dibaca Claude Code, Cursor, atau Codex sebagai sumber kebenaran sebelum menulis kode.
+
+> 🚧 **Status: awal (early).** Data tersimpan di browser kamu. Cadangkan project penting lewat menu File (YAML / JSON).
+
+**Sekilas:** 27 template flow · 3 pilihan web · 3 mobile · 5 backend · 15 kapabilitas tambahan · 4 jenis keluaran (AI, kode turunan, BRD, berkas project)
+
+## ✨ Fitur
+
+- 🧱 **Editor flow ala n8n** dengan swimlane per aktor. Node bertipe Start, Aksi, Decision (cabang Ya/Tidak), Sistem, Data, Eksternal, dan End. Seret node ke lane lain untuk memindahkan tanggung jawab. Lane hanya menampilkan aktor yang dipakai flow itu.
+- 🪄 **Rapikan** otomatis (tata letak tanpa tabrakan), **Undo / Redo** (Ctrl+Z, Ctrl+Shift+Z), dan tombol **?** bantuan di tiap halaman.
+- 🧩 **Template flow** siap pakai, lengkap dengan role, tabel database, Redis, Kafka, dan dashboard:
   - Umum: login & refresh token, approval, CI/CD
   - Pembayaran: Midtrans (Snap), Xendit (Payment Sessions), DOKU Checkout
   - Fintech / kripto: onboarding & KYC, top-up VA, transfer P2P, penarikan, rekonsiliasi, deposit & penarikan kripto
   - Microservice: order saga dengan outbox dan idempotent consumer
   - LMS: enroll, belajar & progres, quiz, publish kursus, sertifikat, refund
   - eCommerce: alur end-to-end semua role, checkout, fulfillment, retur, settlement, integrasi pengiriman JNE / J&T
-- **Arsitektur data:** skema database (diagram ER otomatis), pola key Redis, topic Kafka, dan dashboard per role (termasuk tempat melihat transaksi).
-- **Pilihan stack** bertingkat, dengan perintah scaffold `@latest` dan struktur folder yang menyesuaikan pilihan:
+- 🗄️ **Arsitektur data:** skema database (diagram ER otomatis), pola key Redis, topic Kafka, dan dashboard per role (termasuk tempat melihat transaksi).
+- 🧰 **Pilihan stack** bertingkat, dengan perintah scaffold `@latest` dan struktur folder yang menyesuaikan pilihan:
   - Web: Next.js (App Router; Zustand atau Redux Toolkit, React Query ya/tidak), Nuxt.js (Pinia), Angular
   - Mobile: Flutter (MVVM atau Repository Pattern; Bloc / Provider / Riverpod; go_router / auto_route), React Native (Expo), Jetpack Compose (Kotlin)
   - Backend: NestJS (Fastify / Express; Prisma / TypeORM), Express TypeScript (Prisma / TypeORM), Golang (Fiber / Echo + GORM), Laravel, Django
   - CSS web: Tailwind, Material UI, shadcn/ui, Ant Design, Bootstrap, Vuetify (khusus Nuxt)
   - Database (PostgreSQL, MySQL, MongoDB) dan infra (Docker, Terraform AWS, Kubernetes, VPS)
-- **Template pribadi:** simpan flow (opsional beserta role, arsitektur, dan saran stack) sebagai template, pakai ulang di project lain, ekspor dan impor sebagai YAML.
-- **Kode turunan** dari skema dan flow (folder `generated/` di hasil export): migrasi SQL (PostgreSQL / MySQL), schema ORM sesuai backend (Prisma, TypeORM, GORM, Django, Laravel), dan kerangka OpenAPI 3.1 dari "Referensi teknis" tiap step. Ini kerangka awal: tinjau sebelum dipakai.
-- **Matriks izin** role × endpoint (turunan otomatis) di `ai/10-permission-matrix.md`.
-- **Dokumen klien:** BRD berbahasa Indonesia (.docx) dengan kode kebutuhan FR, diagram per flow, estimasi effort, risiko, dan tanda tangan. Estimasi bersifat heuristik dan bisa dikalibrasi dengan faktor produktivitas.
-- **Analisis otomatis**: flow tanpa Start/End, langkah buntu, decision tanpa cabang, role tanpa hak akses, dan saran stack.
-- **Simpan & buka project** sebagai YAML atau JSON. Data juga tersimpan otomatis di browser.
+- 💾 **Template pribadi:** simpan flow (opsional beserta role, arsitektur, dan saran stack) sebagai template, pakai ulang di project lain, ekspor dan impor sebagai YAML.
+- ⚙️ **Kode turunan** dari skema dan flow (folder `generated/`): migrasi SQL (PostgreSQL / MySQL), schema ORM sesuai backend (Prisma, TypeORM, GORM, Django, Laravel), dan kerangka OpenAPI 3.1 dari "Referensi teknis" tiap step. Ini kerangka awal: tinjau sebelum dipakai.
+- 🔐 **Matriks izin** role × endpoint (turunan otomatis) di `ai/10-permission-matrix.md`.
+- 📄 **Dokumen klien:** BRD berbahasa Indonesia (.docx) dengan kode kebutuhan FR, diagram per flow, estimasi effort, risiko, dan tanda tangan. Estimasi bersifat heuristik dan bisa dikalibrasi dengan faktor produktivitas.
+- 🔎 **Analisis otomatis:** flow tanpa Start/End, langkah buntu, decision tanpa cabang, role tanpa hak akses, dan saran stack.
+- 📂 **Simpan & buka project** sebagai YAML atau JSON. Data juga tersimpan otomatis di browser.
 
-## Membawa project yang sudah ada
+## 📸 Tampilan
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshot-home.png" alt="Halaman Home Laneflow"><br><sub><b>Home</b>: project kamu, cara mulai, dan diagram contoh yang bisa di-hover</sub></td>
+    <td width="50%"><img src="docs/assets/screenshot-flow.png" alt="Editor flow dengan swimlane per aktor"><br><sub><b>Flow</b>: swimlane per aktor, satu lane satu role</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshot-detail.png" alt="Panel detail langkah"><br><sub><b>Detail langkah</b>: aturan bisnis, error handling, referensi teknis, SLA</sub></td>
+    <td width="50%"><img src="docs/assets/screenshot-export.png" alt="Halaman export"><br><sub><b>Export</b>: pratinjau semua file sebelum diunduh, termasuk OpenAPI hasil turunan</sub></td>
+  </tr>
+</table>
+
+## 🔄 Cara kerja
+
+```mermaid
+flowchart LR
+  A["🧭 Flow<br/>aktor, langkah, aturan"] --> B["🗄️ Arsitektur<br/>DB, Redis, Kafka, dashboard"]
+  B --> C["🧰 Stack<br/>framework dan folder"]
+  C --> D{"📦 Export"}
+  D --> E["ai/<br/>untuk AI agent"]
+  D --> F["generated/<br/>SQL, ORM, OpenAPI"]
+  D --> G["BRD .docx<br/>plus estimasi"]
+  D --> H["YAML / JSON<br/>project"]
+```
+
+Tiap halaman punya alamat sendiri (`#/flow`, `#/arsitektur`, `#/stack`, `#/export`) sehingga bisa di-bookmark.
+
+## 🚀 Mulai cepat
+
+Butuh Node.js (versi terbaru yang didukung Vite).
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type-check + build produksi
+```
+
+1. Buka **Home**, klik **Project baru**, beri nama.
+2. Di **Flow**, pilih **Dari template…** atau mulai dari nol dengan tombol **+**.
+3. Isi detail langkah, lalu cek temuan di **Export** > "Ringkasan & saran".
+4. Unduh folder `ai/`, kode turunan, atau BRD.
+
+Teknologi: React, Vite, TypeScript, [React Flow](https://reactflow.dev) (`@xyflow/react`), zustand, JSZip, yaml, docx.
+
+## 📥 Membawa project yang sudah ada
 
 Project bisa diimpor dari YAML / JSON (File… > Buka file). Format ringkas yang ramah tulis tangan dan AI, daftar ID yang valid, dan prompt siap pakai ada di [docs/FORMAT.md](docs/FORMAT.md). Contoh: [examples/toko-kecil.laneflow.yaml](examples/toko-kecil.laneflow.yaml).
 
-## Hasil export
+## 📦 Hasil export
 
-Tombol **Export** menghasilkan zip berisi folder `ai/`:
+Tombol **Export** menghasilkan zip berisi folder `ai/` dan `generated/`:
 
 ```
 ai/
@@ -53,28 +120,23 @@ ai/
 ├─ 06-implementation-plan.md  # checklist kerja per flow
 ├─ 07-database.md             # skema + diagram ER
 ├─ 08-redis-kafka.md
-└─ 09-dashboards.md
+├─ 09-dashboards.md
+└─ 10-permission-matrix.md    # role x endpoint
+
+generated/                    # kerangka kode turunan, tinjau sebelum dipakai
+├─ README.md
+├─ db/001_init.sql            # migrasi awal
+├─ orm/...                    # Prisma / TypeORM / GORM / Django / Laravel, sesuai backend
+└─ openapi.yaml
 ```
 
 Zip juga menyertakan `laneflow.project.yaml` supaya project bisa dibuka lagi.
 
-## Menjalankan
-
-Butuh Node.js (versi terbaru yang didukung Vite).
-
-```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # type-check + build produksi
-```
-
-Teknologi: React, Vite, TypeScript, [React Flow](https://reactflow.dev) (`@xyflow/react`), zustand, JSZip, yaml.
-
-## Privasi
+## 🔒 Privasi
 
 Semua data project disimpan di browser (localStorage) dan tidak dikirim ke server mana pun. Berkas hanya keluar dari browser saat kamu mengunduhnya.
 
-## Catatan penting soal template integrasi
+## 📌 Catatan penting soal template integrasi
 
 Detail integrasi pihak ketiga (Midtrans, Xendit, DOKU, Biteship, J&T) disusun dari dokumentasi publik saat template ditulis, dan sebagian berupa parafrase. **Perlakukan sebagai titik awal, bukan pengganti dokumentasi resmi.** Hal yang belum bisa diverifikasi ditandai "PERHATIAN" / "belum terverifikasi" di kolom Referensi tiap flow. Beberapa contoh:
 
@@ -85,14 +147,15 @@ Detail integrasi pihak ketiga (Midtrans, Xendit, DOKU, Biteship, J&T) disusun da
 
 Template kripto, LMS, dan microservice berbasis praktik umum, bukan spesifikasi vendor tertentu. Sesuaikan dengan regulasi dan kebutuhan proyekmu.
 
-## Pembaruan
+## 📝 Pembaruan
 
 Riwayat perubahan, terbaru di atas.
 
 ### 21 November 2026 — halaman Home dan bantuan
-- **Halaman Home** sebagai halaman awal: penjelasan kenapa Laneflow dibuat, fitur dan kapan memakainya, daftar project, daftar template beserta deskripsinya, pintasan keyboard, dan catatan privasi.
+- **Halaman Home** sebagai halaman awal: daftar project dan cara mulai di kiri, diagram swimlane contoh di kanan (arahkan kursor ke sebuah langkah untuk melihat deskripsi, aturan bisnis, kasus gagal, dan referensi teknisnya), contoh isi folder export, urutan kerja dengan alamat tiap fitur, indeks template, dan pintasan keyboard. Tata letaknya sengaja dibuat seperti ruang kerja, bukan halaman pemasaran. Di Home tidak ada header editor (menu project, tab, Export); yang ada hanya logo dan tautan, karena semua aksinya sudah tersedia di daftar "Mulai". Header muncul kembali di halaman Flow, Arsitektur, Stack, dan Export.
 - **Alamat per fitur** (hash, jalan di hosting statis): `#/` Home, `#/flow`, `#/arsitektur`, `#/stack`, `#/export`. Bisa di-bookmark dan dibuka langsung; tombol Back / Forward browser ikut bekerja.
 - **Tombol ? bantuan** di tiap halaman: tujuan, cara pakai, tips, dan legenda jenis langkah di halaman Flow.
+- **README** diperbarui: banner animasi (SVG yang disimpan di repo), tangkapan layar, diagram alur, dan tautan cepat.
 - **Nama project** dapat ditentukan saat membuat project dan diubah kapan saja (header atau daftar di Home), lewat dialog, bukan lagi "Project Baru" yang tidak bisa diganti.
 
 ### 21 November 2026 — pembaruan lanjutan
@@ -111,10 +174,10 @@ Riwayat perubahan, terbaru di atas.
 - Arsitektur data: skema database dengan diagram ER, Redis, Kafka, dan dashboard per role.
 - Export folder `ai/` untuk AI agent; simpan dan buka project sebagai YAML / JSON.
 
-## Kontribusi
+## 🤝 Kontribusi
 
 Issue dan pull request disambut setelah lisensi ditetapkan. Pedoman kontribusi menyusul.
 
-## Lisensi
+## 📄 Lisensi
 
 Belum ditentukan. Sampai berkas `LICENSE` ditambahkan, semua hak dilindungi oleh pemegang hak cipta dan kode ini belum boleh dipakai ulang atau didistribusikan.

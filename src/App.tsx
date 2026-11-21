@@ -61,6 +61,7 @@ export default function App() {
   const renaming = dlg?.kind === 'rename' ? projects.find((p) => p.id === dlg.id) : undefined
   return (
     <div className="app">
+      {tab !== 'home' && (
       <header>
         <div className="h-left">
           <a className="brand" href="#/" title="Ke halaman Home"><div className="logo" aria-hidden /><span className="wordmark">Laneflow</span></a>
@@ -81,18 +82,19 @@ export default function App() {
             <option value="open">Buka file (.yaml / .json)…</option>
           </select>
           <button className="ghost small danger" onClick={() => confirm('Hapus project ini?') && deleteProject(projectId)}>Hapus</button>
-          <input ref={file} type="file" accept=".json,.yaml,.yml" hidden onChange={async (e) => {
-            const f = e.target.files?.[0]
-            if (!f) return
-            try { importProject(parseProject(await f.text())); setTab('flows') } catch (err) { alert('File tidak valid: ' + (err as Error).message) }
-            e.target.value = ''
-          }} />
         </div>
         <nav className="seg">
           {TABS.map((t) => <button key={t.id} className={(tab === t.id || (t.id === 'flows' && tab === 'project')) ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>)}
         </nav>
         <div className="h-right"><button className="primary" onClick={() => setTab('export')}>Export ke ai/</button></div>
       </header>
+      )}
+      <input ref={file} type="file" accept=".json,.yaml,.yml" hidden onChange={async (e) => {
+        const f = e.target.files?.[0]
+        if (!f) return
+        try { importProject(parseProject(await f.text())); setTab('flows') } catch (err) { alert('File tidak valid: ' + (err as Error).message) }
+        e.target.value = ''
+      }} />
       <main>
         {tab === 'home' && <Home onNew={() => setDlg({ kind: 'new' })} onOpenFile={() => file.current?.click()} onRename={(id) => setDlg({ kind: 'rename', id })} />}
         {(tab === 'flows' || tab === 'project') && <FlowEditor />}
