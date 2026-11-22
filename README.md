@@ -49,6 +49,7 @@ Dibuat untuk **freelancer dan tech lead** yang menangani backend, mobile, web, s
 - 💾 **Template pribadi:** simpan flow (opsional beserta role, arsitektur, dan saran stack) sebagai template, pakai ulang di project lain, ekspor dan impor sebagai YAML.
 - ⚙️ **Kode turunan** dari skema dan flow (folder `generated/`): migrasi SQL (PostgreSQL / MySQL), schema ORM sesuai backend (Prisma, TypeORM, GORM, Django, Laravel), dan kerangka OpenAPI 3.1 dari "Referensi teknis" tiap step. Ini kerangka awal: tinjau sebelum dipakai.
 - 🔐 **Matriks izin** role × endpoint (turunan otomatis) di `ai/10-permission-matrix.md`.
+- 🖼️ **Daftar layar (UI)** turunan dari flow di `ai/11-screens.md`: layar per role, field, validasi, state (loading, kosong, error, hasil akhir), dan peta navigasi. Dihitung ulang dari flow setiap ekspor, jadi tidak bisa menyimpang dari flow.
 - 📄 **Dokumen klien:** BRD berbahasa Indonesia (.docx) dengan kode kebutuhan FR, diagram per flow, estimasi effort, risiko, dan tanda tangan. Estimasi bersifat heuristik dan bisa dikalibrasi dengan faktor produktivitas.
 - 🔎 **Analisis otomatis:** flow tanpa Start/End, langkah buntu, decision tanpa cabang, role tanpa hak akses, dan saran stack.
 - 📂 **Simpan & buka project** sebagai YAML atau JSON. Data juga tersimpan otomatis di browser.
@@ -121,7 +122,8 @@ ai/
 ├─ 07-database.md             # skema + diagram ER
 ├─ 08-redis-kafka.md
 ├─ 09-dashboards.md
-└─ 10-permission-matrix.md    # role x endpoint
+├─ 10-permission-matrix.md    # role x endpoint
+└─ 11-screens.md              # layar, field, state, dan peta navigasi (draf turunan flow)
 
 generated/                    # kerangka kode turunan, tinjau sebelum dipakai
 ├─ README.md
@@ -150,6 +152,13 @@ Template kripto, LMS, dan microservice berbasis praktik umum, bukan spesifikasi 
 ## 📝 Pembaruan
 
 Riwayat perubahan, terbaru di atas.
+
+### 22 November 2026 — daftar layar (UI) dari flow
+- **`ai/11-screens.md`**: layar diturunkan otomatis dari flow. Deretan langkah Start / Aksi / Decision milik satu aktor manusia yang tersambung menjadi satu layar; langkah Sistem, Data, dan Eksternal menjadi "Memanggil". Tiap layar memuat route, role, field (dari Input), validasi (dari Aturan bisnis), tampilan (dari Output), state error (dari Error handling, termasuk dari layanan yang dipanggil), hasil akhir, dan navigasi. Ada juga peta navigasi Mermaid antar layar.
+- **Tidak disimpan di data project**, tetapi dihitung ulang dari flow setiap ekspor, sehingga layar tidak bisa menyimpang dari flow. Nama dan route diambil dari Referensi teknis yang menyebut screen / page / halaman; bila tidak ada, route ditandai "(usulan)".
+- **Dua saran baru** di panel Saran: layar tanpa Input maupun Output, dan layar yang memanggil layanan tetapi belum punya error handling.
+- Dicoba pada project contoh dan 27 template tanpa error. Hasilnya draf: tinjau nama, route, dan pengelompokan sebelum didesain atau dikodekan. Belum ada editor layar dan sinkronisasi Figma.
+- `AGENTS.md` memuat `11-screens.md` di daftar "Urutan baca".
 
 ### 21 November 2026 — halaman Home dan bantuan
 - **Halaman Home** sebagai halaman awal: daftar project dan cara mulai di kiri, diagram swimlane contoh di kanan (arahkan kursor ke sebuah langkah untuk melihat deskripsi, aturan bisnis, kasus gagal, dan referensi teknisnya), contoh isi folder export, urutan kerja dengan alamat tiap fitur, indeks template, dan pintasan keyboard. Tata letaknya sengaja dibuat seperti ruang kerja, bukan halaman pemasaran. Di Home tidak ada header editor (menu project, tab, Export); yang ada hanya logo dan tautan, karena semua aksinya sudah tersedia di daftar "Mulai". Header muncul kembali di halaman Flow, Arsitektur, Stack, dan Export.

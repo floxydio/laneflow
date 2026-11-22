@@ -4,6 +4,7 @@ import type { Actor, Flow, Project, StepData } from './types'
 import { EXTRAS, STACKS, CATEGORY_LABEL, getStack, resolveOpts, choiceSummary, type Category } from './catalog'
 import { analyze } from './lint'
 import { permissionMatrixMd } from './apispec'
+import { screensMd } from './screens'
 import { generatedFiles } from './generated'
 import { normalizeProject } from './normalize'
 
@@ -252,7 +253,8 @@ ${s.extras.length ? '\nKapabilitas: ' + EXTRAS.filter((e) => s.extras.includes(e
 6. \`06-implementation-plan.md\` — checklist kerja per flow
 7. \`07-database.md\`, \`08-redis-kafka.md\`, \`09-dashboards.md\` — skema data, cache/event, dan layar per role
 8. \`10-permission-matrix.md\` — role × endpoint (terapkan di server, bukan hanya di UI)
-9. \`../generated/\` (bila ada) — kerangka SQL, ORM, dan OpenAPI hasil turunan; tinjau sebelum dipakai
+9. \`11-screens.md\` — daftar layar, field, state, dan navigasi (turunan flow; jadikan acuan UI)
+10. \`../generated/\` (bila ada) — kerangka SQL, ORM, dan OpenAPI hasil turunan; tinjau sebelum dipakai
 
 ## Aturan kerja
 - **Versi:** selalu pakai versi latest stable via perintah scaffold \`@latest\`; jangan menebak nomor versi. Biarkan lockfile mengunci.
@@ -331,6 +333,7 @@ export function buildFiles(p: Project): ExportFile[] {
     { path: 'ai/08-redis-kafka.md', content: cacheMsgMd(p) },
     { path: 'ai/09-dashboards.md', content: dashboardsMd(p) },
     { path: 'ai/10-permission-matrix.md', content: permissionMatrixMd(p) },
+    { path: 'ai/11-screens.md', content: screensMd(p) },
   ]
   // overview links harus cocok dengan nama file flow
   files[2].content = files[2].content.replace(/\]\(flows\/([^)]+)\.md\)/g, (_m, s) => {

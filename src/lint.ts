@@ -1,4 +1,5 @@
 import type { Project } from './types'
+import { screenLint } from './screens'
 
 export interface Suggestion { level: 'error' | 'warn' | 'tip'; scope: string; text: string }
 
@@ -90,6 +91,7 @@ export function analyze(p: Project): Suggestion[] {
   if (humanRoles > 1 && !(ar?.dashboards.length)) add('tip', 'Arsitektur', 'Belum ada dashboard per role (termasuk tempat melihat transaksi).')
   if (ex('kafka') && ar && !ar.tables.some((t) => t.name === 'outbox_events')) add('tip', 'Arsitektur', 'Pakai tabel outbox_events agar event Kafka konsisten dengan transaksi database.')
   if (hasExternal && ar && !ar.tables.some((t) => /webhook/.test(t.name))) add('tip', 'Arsitektur', 'Ada aktor eksternal — simpan payload webhook mentah (webhook_inbox) untuk dedupe, audit, dan replay.')
+  screenLint(p).forEach((f) => add(f.level, f.scope, f.text))
   if (!ex('e2e') && p.flows.length) add('tip', 'Stack', 'Jadikan tiap flow utama sebagai satu skenario E2E test.')
   return out
 }
