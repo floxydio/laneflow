@@ -1,0 +1,60 @@
+name: Desktop build
+
+# Membuat installer Windows dan DMG macOS (Apple Silicon + Intel).
+# Jalan manual (Actions > Desktop build > Run workflow) atau saat tag versi di-push: git tag v0.1.0 && git push origin v0.1.0
+# Untuk tag v*, hasil build dilampirkan ke GitHub Release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macos
+            cmd: npx electron-builder --mac
+            artifacts: |
+              release/*.dmg
+          - os: windows-latest
+            name: windows
+            cmd: npx electron-builder --win nsis portable
+            artifacts: |
+              release/*.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: ${{ matrix.cmd }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: laneflow-${{ matrix.name }}
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-artifacts
+          merge-multiple: true
+      - name: Buat GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "${{ github.ref_name }}" dist-artifacts/* --repo "${{ github.repository }}" --title "Laneflow ${{ github.ref_name }}" --generate-notes
