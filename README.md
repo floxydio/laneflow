@@ -16,7 +16,6 @@
   <a href="#-tampilan">Tampilan</a> ·
   <a href="#-cara-kerja">Cara kerja</a> ·
   <a href="#-mulai-cepat">Mulai cepat</a> ·
-  <a href="#-versi-desktop">Desktop</a> ·
   <a href="#-membawa-project-yang-sudah-ada">Impor project</a> ·
   <a href="#-pembaruan">Pembaruan</a>
 </p>
@@ -55,7 +54,7 @@ Dibuat untuk **freelancer dan tech lead** yang menangani backend, mobile, web, s
 - 📄 **Dokumen klien:** BRD berbahasa Indonesia (.docx) dengan kode kebutuhan FR, diagram per flow, estimasi effort, risiko, dan tanda tangan. Estimasi bersifat heuristik dan bisa dikalibrasi dengan faktor produktivitas.
 - 🔎 **Analisis otomatis:** flow tanpa Start/End, langkah buntu, decision tanpa cabang, role tanpa hak akses, flow yang dikerjakan manusia tetapi tanpa endpoint (tidak akan masuk matriks izin dan OpenAPI), layar tanpa error handling, dan saran stack. Temuan serupa diringkas satu baris per flow.
 - 📂 **Simpan & buka project** sebagai YAML atau JSON. Data juga tersimpan otomatis di browser.
-- 💻 **Aplikasi desktop** (Electron) untuk Windows dan macOS: offline, dengan ikon dan jendela sendiri. Lihat [Versi desktop](#-versi-desktop).
+- 💻 **Aplikasi desktop** (Electron) untuk Windows dan macOS, jalan offline: `npm run desktop` untuk mencoba, `npm run desktop:dist` untuk installer Windows, dan DMG macOS lewat GitHub Actions.
 
 ## 📸 Tampilan
 
@@ -102,51 +101,13 @@ npm run build    # type-check + build produksi
 
 Teknologi: React, Vite, TypeScript, [React Flow](https://reactflow.dev) (`@xyflow/react`), zustand, JSZip, yaml, docx, [Electron](https://www.electronjs.org) dan electron-builder untuk versi desktop.
 
-## 💻 Versi desktop
-
-Aplikasi yang sama dibungkus Electron: berjalan offline, punya jendela dan ikon sendiri. Publisher: **floxy**.
-
-| Platform | Hasil | Cara membuat |
-|---|---|---|
-| Windows | installer (`.exe`, NSIS) dan versi portable | `npm run desktop:dist` di Windows, hasilnya di folder `release/` |
-| macOS | DMG untuk Apple Silicon dan Intel | GitHub Actions (di bawah), atau `npm run desktop:mac` di Mac |
-
-Untuk mencoba tanpa membuat installer: `npm run desktop` (build web lalu buka jendela desktop).
-
-**GitHub Actions.** Workflow [`.github/workflows/desktop.yml`](.github/workflows/desktop.yml) membuat DMG dan installer Windows. Jalankan dari tab *Actions > Desktop build > Run workflow*, atau push tag versi supaya hasilnya otomatis dilampirkan ke GitHub Release:
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-macOS (DMG) hanya bisa dibuat di Mac atau lewat GitHub Actions, tidak dari Windows.
-
-**Perlu diketahui**
-- **Data terpisah dari browser.** Versi desktop menyimpan project di folder data aplikasi. Untuk memindahkan project dari browser, pakai **Simpan .yaml** lalu buka berkasnya di aplikasi desktop.
-- **Belum ditandatangani.** Windows SmartScreen bisa menampilkan peringatan "publisher tidak dikenal" saat pertama dijalankan. Di macOS aplikasi hanya ditandatangani ad-hoc (belum ada Apple Developer ID), jadi Gatekeeper menolaknya saat pertama dibuka: klik kanan > Buka, atau jalankan `xattr -cr /Applications/Laneflow.app`.
-- **Build macOS belum pernah dijalankan.** Konfigurasinya sudah ditulis, tetapi belum teruji karena tidak ada Mac saat pengembangan. Jalankan workflow sekali untuk memastikan; bila gagal, log-nya menunjukkan bagian yang perlu diperbaiki.
-- **Logo dan ikon.** Sumbernya `docs/assets/icon.svg` (ikon) dan `docs/assets/logo.svg` (dengan nama). `build/icon.png` (512px) dan `build/icon.ico` (multi-ukuran) dipakai installer, dan `public/icon.svg` dipakai di web. Bila logo diganti, ekspor ulang ketiganya.
-
-## 🗂️ Struktur repo
-
-```
-src/                   aplikasi: editor flow, exporter, generator kode, lint, turunan layar
-electron/              proses utama aplikasi desktop
-build/                 ikon installer (icon.png, icon.ico)
-public/                ikon untuk web (icon.svg)
-docs/                  FORMAT.md dan aset README
-examples/              contoh project (.yaml)
-.github/workflows/     build desktop (Windows dan macOS)
-```
-
 ## 📥 Membawa project yang sudah ada
 
 Project bisa diimpor dari YAML / JSON (File… > Buka file). Format ringkas yang ramah tulis tangan dan AI, daftar ID yang valid, dan prompt siap pakai ada di [docs/FORMAT.md](docs/FORMAT.md). Contoh: [examples/toko-kecil.laneflow.yaml](examples/toko-kecil.laneflow.yaml).
 
 ## 📦 Hasil export
 
-Tombol **Export** menghasilkan zip berikut. Ekstrak ke root repo project tujuan:
+Tombol **Export** menghasilkan zip berikut, siap diekstrak ke root repo project:
 
 ```
 AGENTS.md                     # penunjuk ke ai/AGENTS.md (dimuat otomatis dari root oleh Codex dan sejenisnya)
@@ -177,28 +138,23 @@ generated/                    # kerangka kode turunan, tinjau sebelum dipakai
 └─ openapi.yaml
 ```
 
-Bila repo tujuan sudah punya `AGENTS.md` atau `CLAUDE.md` di root, jangan timpa: gabungkan secara manual, cukup tambahkan rujukan ke `ai/AGENTS.md`.
-
 ## 🔒 Privasi
 
-Semua data project disimpan di browser (localStorage) dan tidak dikirim ke server mana pun. Berkas hanya keluar dari browser saat kamu mengunduhnya. Versi desktop memperlakukan data dengan cara yang sama: disimpan lokal di folder data aplikasi, tanpa koneksi ke server.
+Semua data project disimpan di browser (localStorage) dan tidak dikirim ke server mana pun. Berkas hanya keluar dari browser saat kamu mengunduhnya. Versi desktop pun menyimpan data secara lokal.
 
 ## 📝 Pembaruan
 
 Riwayat perubahan, terbaru di atas.
 
-### 2 Desember 2026 — aplikasi desktop, logo baru, editor lebih lentur, dan perbaikan export
-- **Aplikasi desktop** dengan Electron: installer Windows (NSIS) dan versi portable. Publisher diset ke **floxy**. Lihat bagian [Versi desktop](#-versi-desktop).
-- **Build macOS (DMG)** untuk Apple Silicon dan Intel lewat GitHub Actions (`.github/workflows/desktop.yml`), dengan penandatanganan ad-hoc. Belum pernah dijalankan; workflow-nya perlu dicoba sekali.
-- **Logo dan ikon baru:** tiga node tersambung satu jalur yang berpindah antar lane, di atas dua pita lane. Dipakai di header, favicon, banner README, serta jendela dan installer desktop.
+### 2 Desember 2026 — aplikasi desktop, logo baru, dan editor lebih lentur
+- **Aplikasi desktop** (Electron): installer Windows dan versi portable, serta DMG macOS untuk Apple Silicon dan Intel lewat GitHub Actions.
+- **Logo dan ikon baru:** tiga node tersambung satu jalur yang berpindah antar lane. Dipakai di header, favicon, banner, serta jendela dan installer desktop.
 - **Editor flow lebih lentur:**
-  - Saat node diseret ke lane aktor lain, lane tujuan menyala dan menyebut aktornya sebelum dilepas.
+  - Saat node diseret ke lane aktor lain, lane tujuan menyala dan menyebut aktornya.
   - Posisi node menempel ke grid 20px.
-  - Ctrl+D, Ctrl+C, dan Ctrl+V untuk step, termasuk multi-pilih (Ctrl+klik atau Shift+seret) beserta koneksi di antaranya; bisa lintas flow dan project.
-  - Menyeret beberapa node sekaligus kini ikut ter-snap ke lane masing-masing; sebelumnya hanya node yang dipegang.
-- **Export:** `AGENTS.md` dan `CLAUDE.md` ikut dibuat di root zip supaya agent memuatnya otomatis. Tautan di `00-overview.md` kini selalu cocok dengan nama file flow, termasuk bila dua flow bernama sama.
-- **Saran lebih tajam:** temuan "belum punya deskripsi" dan "belum punya referensi teknis" diringkas satu baris per flow (dulu satu baris per step). Peringatan baru untuk flow yang punya aksi manusia tetapi tanpa endpoint di Referensi teknis, karena flow itu tidak akan masuk matriks izin dan OpenAPI.
-- **Pengujian:** export diperiksa pada 5 project contoh (semua tautan antar-file utuh, semua diagram Mermaid lolos parser Mermaid). Interaksi editor diuji di Electron dengan mouse dan keyboard sungguhan. Peringatan `ResizeObserver loop` di konsol sudah ada sebelum perubahan ini dan berasal dari React Flow.
+  - Ctrl+D, Ctrl+C, dan Ctrl+V untuk step, termasuk multi-pilih (Ctrl+klik atau Shift+seret) beserta koneksinya; bisa lintas flow dan project.
+- **Export:** `AGENTS.md` dan `CLAUDE.md` ikut dibuat di root zip supaya agent memuatnya otomatis. Tautan di `00-overview.md` selalu cocok dengan nama file flow.
+- **Saran lebih tajam:** temuan serupa diringkas satu baris per flow, dan ada peringatan untuk flow yang dikerjakan manusia tetapi tanpa endpoint di Referensi teknis (flow itu tidak akan masuk matriks izin dan OpenAPI).
 
 ### 22 November 2026 — daftar layar (UI) dari flow
 - **`ai/11-screens.md`**: layar diturunkan otomatis dari flow. Deretan langkah Start / Aksi / Decision milik satu aktor manusia yang tersambung menjadi satu layar; langkah Sistem, Data, dan Eksternal menjadi "Memanggil". Tiap layar memuat route, role, field (dari Input), validasi (dari Aturan bisnis), tampilan (dari Output), state error (dari Error handling, termasuk dari layanan yang dipanggil), hasil akhir, dan navigasi. Ada juga peta navigasi Mermaid antar layar.
