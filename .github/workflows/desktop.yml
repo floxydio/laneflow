@@ -19,12 +19,12 @@ jobs:
         include:
           - os: macos-latest
             name: macos
-            cmd: npx electron-builder --mac
+            cmd: npx electron-builder --mac --publish never
             artifacts: |
               release/*.dmg
           - os: windows-latest
             name: windows
-            cmd: npx electron-builder --win nsis portable
+            cmd: npx electron-builder --win nsis portable --publish never
             artifacts: |
               release/*.exe
     runs-on: ${{ matrix.os }}
