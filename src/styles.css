@@ -19,8 +19,7 @@ body { background: var(--bg); color: var(--text); font: 13px/1.45 'Segoe UI', sy
 header { display: flex; align-items: center; gap: 14px; padding: 0 14px; min-height: 48px; flex-wrap: wrap; background: var(--panel); border-bottom: 1px solid var(--border); }
 .h-left, .h-right { display: flex; align-items: center; gap: 6px; }
 .h-right { justify-content: flex-end; margin-left: auto; }
-.logo { width: 20px; height: 20px; border-radius: 6px; background: var(--accent); margin-right: 4px; position: relative; }
-.logo::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: var(--panel); }
+.logo { width: 22px; height: 22px; margin-right: 4px; background: url('/icon.svg') center / contain no-repeat; flex: none; }
 .proj { width: 170px; border-color: transparent; background: transparent; font-weight: 600; }
 .proj:hover { background: var(--bg); }
 .seg { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
@@ -113,6 +112,9 @@ pre { background: var(--canvas); border: 1px solid var(--border); border-radius:
 /* lanes */
 .lane { width: 100%; height: 100%; border-top: 1px solid var(--border); position: relative; }
 .lane.odd { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.lane.hot { background: color-mix(in srgb, var(--accent) 11%, transparent); outline: 2px dashed color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: -3px; }
+.lane-badge { position: absolute; left: 10px; bottom: 10px; z-index: 2; max-width: 142px; padding: 4px 10px; border: 1.5px solid var(--accent); border-radius: 10px; background: var(--panel); font-size: 11px; line-height: 1.3; color: var(--muted); box-shadow: 0 2px 8px #0002; }
+.lane-badge b { color: var(--text); font-weight: 600; }
 .lane-label { position: absolute; left: 0; top: 0; bottom: 0; width: 160px; display: flex; flex-direction: column; justify-content: center; padding: 0 14px; gap: 2px; border-left: 3px solid; background: color-mix(in srgb, var(--panel) 70%, transparent); border-right: 1px solid var(--border); }
 .lane-label b { font-size: 12px; font-weight: 600; } .lane-label small { color: var(--muted); font-size: 11px; }
 
@@ -182,7 +184,7 @@ table.est tr.tot td { border-top: 2px solid var(--border2); }
 .hm-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 44px; }
 .hm-top nav { display: flex; gap: 20px; font-size: 12.5px; }
 .hm-top nav a { color: var(--muted); text-decoration: none; } .hm-top nav a:hover { color: var(--accent); }
-.logo.lg { width: 32px; height: 32px; border-radius: 10px; margin-right: 10px; } .logo.lg::after { inset: 10px; }
+.logo.lg { width: 34px; height: 34px; margin-right: 10px; }
 .wordmark.lg { font-size: 21px; letter-spacing: -.02em; margin: 0; }
 .hm-grid { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 56px; align-items: start; }
 .hm h1 { font-size: 23px; font-weight: 600; letter-spacing: -.015em; line-height: 1.38; margin: 4px 0 6px; }
