@@ -194,7 +194,7 @@ export function screenLint(p: Project): ScreenFinding[] {
   for (const s of deriveScreens(p)) {
     const sc = `Layar "${s.name}"`
     if (!s.fields.length && !s.shows.length) out.push({ level: 'tip', scope: sc, text: 'Langkah-langkahnya belum punya Input maupun Output, jadi isi layar tidak bisa diturunkan.' })
-    if (s.calls.length && !s.errors.length) out.push({ level: 'warn', scope: sc, text: 'Memanggil layanan tapi belum ada error handling di langkah terkait. State error layar tidak terdefinisi.' })
+    if (s.calls.length && !s.errors.length) out.push({ level: 'tip', scope: sc, text: 'Memanggil layanan tapi belum ada error handling di langkah terkait, jadi state error layar belum terdefinisi.' })
   }
   return out
 }

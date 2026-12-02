@@ -43,6 +43,7 @@ export function analyze(p: Project): Suggestion[] {
       seen.add(c)
       ;(adj.get(c) ?? []).forEach((n) => stack.push(n))
     }
+    const noDesc: string[] = [], noRef: string[] = []
     for (const n of f.nodes) {
       const d = n.data, nm = `"${d.title}" (${actorName(d.actorId)})`
       if (d.kind !== 'start' && !(in_.get(n.id))) add('error', sc, `Step ${nm} tidak punya jalur masuk.`)
@@ -53,10 +54,17 @@ export function analyze(p: Project): Suggestion[] {
         const lbl = f.edges.filter((e) => e.source === n.id && !String(e.label ?? '').trim())
         if (lbl.length) add('warn', sc, `Decision ${nm} punya cabang tanpa label kondisi.`)
       }
-      if (!d.description.trim() && d.kind !== 'start' && d.kind !== 'end') add('tip', sc, `Step ${nm} belum punya deskripsi.`)
-      if ((d.kind === 'system' || d.kind === 'data' || d.kind === 'external') && !d.techRef.trim()) add('tip', sc, `Step ${nm} belum punya referensi teknis (endpoint/job/tabel).`)
+      if (!d.description.trim() && d.kind !== 'start' && d.kind !== 'end') noDesc.push(d.title)
+      if ((d.kind === 'system' || d.kind === 'data' || d.kind === 'external') && !d.techRef.trim()) noRef.push(d.title)
       if ((d.kind === 'system' || d.kind === 'external') && d.techRef.trim() && !d.errors.trim()) add('warn', sc, `Step ${nm} belum punya error handling / edge case.`)
     }
+    const list = (a: string[]) => a.slice(0, 5).map((t) => `"${t}"`).join(', ') + (a.length > 5 ? `, dan ${a.length - 5} lainnya` : '')
+    if (noDesc.length) add('tip', sc, `${noDesc.length} step belum punya deskripsi: ${list(noDesc)}.`)
+    if (noRef.length) add('tip', sc, `${noRef.length} step belum punya referensi teknis (endpoint/job/tabel): ${list(noRef)}.`)
+    // flow yang dikerjakan manusia tapi tanpa endpoint tidak akan masuk matriks izin & OpenAPI
+    const humanSteps = f.nodes.filter((n) => n.data.kind === 'action' && p.actors.find((a) => a.id === n.data.actorId)?.kind === 'human').length
+    const hasEndpoint = f.nodes.some((n) => /(GET|POST|PUT|PATCH|DELETE)\s+\//i.test(n.data.techRef))
+    if (humanSteps && !hasEndpoint) add('warn', sc, `Ada ${humanSteps} aksi manusia tapi tidak ada endpoint (mis. "POST /orders") di Referensi teknis, jadi flow ini tidak masuk matriks izin dan OpenAPI.`)
     // handoff antar aktor
     const byId = new Map(f.nodes.map((n) => [n.id, n]))
     let handoffs = 0

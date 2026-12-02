@@ -289,7 +289,7 @@ ${p.businessContext || '-'}
 ${p.actors.map((a) => `- **${a.name}** (${a.kind}) — ${a.jobdesc || '-'}`).join('\n')}
 
 ## Daftar flow
-${p.flows.map((f) => `- [${f.name}](flows/${slug(f.name)}.md) — ${f.description || f.trigger || '-'}`).join('\n')}
+${p.flows.map((f, i) => `- [${f.name}](flows/${String(i + 1).padStart(2, "0")}-${slug(f.name)}.md) — ${f.description || f.trigger || '-'}`).join('\n')}
 `
 }
 
@@ -317,8 +317,15 @@ Jangan mengubah alur bisnis tanpa persetujuan. Mulai dengan rencana dan daftar p
 
 export interface ExportFile { path: string; content: string }
 
+const rootStub = `# AGENTS.md
+
+Spesifikasi project ada di folder \`ai/\`. Baca \`ai/AGENTS.md\` dulu (aturan kerja dan urutan baca), lalu ikuti urutannya sebelum menulis kode.
+`
+
 export function buildFiles(p: Project): ExportFile[] {
   const files: ExportFile[] = [
+    { path: 'AGENTS.md', content: rootStub },
+    { path: 'CLAUDE.md', content: `@ai/AGENTS.md\n` },
     { path: 'ai/AGENTS.md', content: agentsMd(p) },
     { path: 'ai/CLAUDE.md', content: `@AGENTS.md\n` },
     { path: 'ai/00-overview.md', content: overviewMd(p) },
@@ -335,11 +342,6 @@ export function buildFiles(p: Project): ExportFile[] {
     { path: 'ai/10-permission-matrix.md', content: permissionMatrixMd(p) },
     { path: 'ai/11-screens.md', content: screensMd(p) },
   ]
-  // overview links harus cocok dengan nama file flow
-  files[2].content = files[2].content.replace(/\]\(flows\/([^)]+)\.md\)/g, (_m, s) => {
-    const i = p.flows.findIndex((f) => slug(f.name) === s)
-    return `](flows/${String(i + 1).padStart(2, '0')}-${s}.md)`
-  })
   files.push(...generatedFiles(p))
   return files
 }
