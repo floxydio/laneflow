@@ -94,8 +94,18 @@ interface State {
   setFlowGraph: (id: string, graph: Partial<Pick<Flow, 'nodes' | 'edges'>>, history?: boolean) => void
   addStep: (kind: StepKind, actorId: string, x?: number) => string
   patchStep: (nodeId: string, patch: Partial<StepData>) => void
+  /** Salin step (beserta koneksi di antara mereka) ke clipboard internal. Mengembalikan jumlah step tersalin. */
+  copySteps: (ids: string[]) => number
+  /** Tempel clipboard ke flow aktif; hasilnya terpilih. Mengembalikan id step baru. */
+  pasteSteps: () => string[]
+  duplicateSteps: (ids: string[]) => string[]
   patchStack: (patch: Partial<Project['stack']>) => void
 }
+
+// Clipboard hanya di memori (tidak ikut disimpan ke localStorage).
+interface Clip { nodes: StepNode[]; edges: Flow['edges'] }
+let clipboard: Clip | null = null
+const PASTE_GAP = 140
 
 const first = seedProject()
 
@@ -263,6 +273,54 @@ export const useStore = create<State>()(
             return 'actorId' in patch ? relayout(np) : np
           })
         },
+        copySteps: (ids) => {
+          const p = get().projects.find((q) => q.id === get().projectId)
+          const f = p?.flows.find((x) => x.id === get().flowId)
+          if (!f) return 0
+          const pick = new Set(ids)
+          const nodes = f.nodes.filter((n) => pick.has(n.id))
+          if (!nodes.length) return 0
+          clipboard = {
+            nodes: nodes.map((n) => ({ ...n, position: { ...n.position }, data: { ...n.data } })),
+            edges: f.edges.filter((e) => pick.has(e.source) && pick.has(e.target)).map((e) => ({ ...e })),
+          }
+          return nodes.length
+        },
+        pasteSteps: () => {
+          const clip = clipboard
+          const st = get()
+          const proj = st.projects.find((q) => q.id === st.projectId)
+          if (!clip || !proj || !proj.flows.some((f) => f.id === st.flowId)) return []
+          const xs = clip.nodes.map((n) => n.position.x)
+          const dx = Math.ceil((Math.max(...xs) - Math.min(...xs) + PASTE_GAP) / 20) * 20 // kelipatan grid, tepat di kanan kelompok asal
+          const ids = new Map(clip.nodes.map((n) => [n.id, uid()]))
+          const fallback = proj.actors[0]?.id ?? ''
+          const nodes: StepNode[] = clip.nodes.map((n) => ({
+            ...n,
+            id: ids.get(n.id)!,
+            selected: true,
+            position: { x: n.position.x + dx, y: n.position.y },
+            data: {
+              ...n.data,
+              actorId: proj.actors.some((a) => a.id === n.data.actorId) ? n.data.actorId : fallback, // clipboard bisa berasal dari project lain
+              title: `${n.data.title} (salinan)`,
+            },
+          }))
+          const edges = clip.edges.map((e) => ({ ...e, id: uid(), source: ids.get(e.source)!, target: ids.get(e.target)!, selected: false }))
+          upd((pp) => relayout({
+            ...pp,
+            flows: pp.flows.map((f) => (f.id !== st.flowId ? f : {
+              ...f,
+              nodes: [...f.nodes.map((n) => (n.selected ? { ...n, selected: false } : n)), ...nodes],
+              edges: [...f.edges, ...edges],
+            })),
+          }))
+          // tempel berikutnya mendarat di kanan hasil tempel ini, bukan menumpuk
+          clipboard = { ...clip, nodes: clip.nodes.map((n) => ({ ...n, position: { x: n.position.x + dx, y: n.position.y } })) }
+          set({ selectedNode: nodes.length === 1 ? nodes[0].id : null, selectedEdge: null })
+          return nodes.map((n) => n.id)
+        },
+        duplicateSteps: (ids) => (get().copySteps(ids) ? get().pasteSteps() : []),
         patchArch: (patch) => upd((p) => ({ ...p, architecture: { ...emptyArch(), ...(p.architecture ?? {}), ...patch } })),
         patchStack: (patch) => upd((p) => ({ ...p, stack: { ...p.stack, ...patch } })),
       }

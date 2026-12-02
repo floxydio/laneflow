@@ -17,6 +17,7 @@ export const HELP: Record<HelpTopic, HelpContent> = {
       'Hubungkan langkah dengan menarik dari titik di sisi kanan sebuah node ke titik di sisi kiri node lain. Tombol + kecil muncul di ujung kanan node untuk langsung menambah langkah berikutnya.',
       'Seret node ke lane aktor lain untuk memindahkan tanggung jawab. Kelola aktor di Pengaturan > Aktor.',
       'Klik node untuk mengisi rincian: deskripsi, input/output, aturan bisnis, penanganan kesalahan, referensi teknis, dan SLA.',
+      'Duplikat step dengan Ctrl+D (atau tombol Duplikat). Salin dengan Ctrl+C dan tempel dengan Ctrl+V; koneksi di antara step yang dipilih ikut tersalin. Pilih beberapa step dengan Ctrl+klik atau Shift+seret.',
       'Rapikan menata ulang posisi. Undo / Redo lewat tombol atau Ctrl+Z dan Ctrl+Shift+Z. Esc menutup panel.',
     ],
     tips: [

@@ -60,9 +60,10 @@ function StepView({ id, data, selected }: NodeProps<StepNode>) {
   )
 }
 
-function LaneView({ data }: NodeProps<Node<{ name: string; color: string; kind: string; odd: boolean }>>) {
+function LaneView({ data }: NodeProps<Node<{ name: string; color: string; kind: string; odd: boolean; moveTo?: boolean }>>) {
   return (
-    <div className={`lane ${data.odd ? 'odd' : ''}`}>
+    <div className={`lane ${data.odd ? 'odd' : ''} ${data.moveTo ? 'hot' : ''}`}>
+      {data.moveTo && <span className="lane-badge" style={{ borderColor: data.color }}>Pindah ke: <b>{data.name}</b></span>}
       <div className="lane-label" style={{ borderLeftColor: data.color }}>
         <b>{data.name}</b>
         <small>{data.kind === 'human' ? 'role' : data.kind === 'system' ? 'sistem' : 'eksternal'}</small>
@@ -102,7 +103,7 @@ function Picker({ onAdd, onClose }: { onAdd: (k: StepKind, actorId: string) => v
 function Inspector({ onClose }: { onClose: () => void }) {
   const p = useProject()
   const flow = useFlow()
-  const { selectedNode, selectedEdge, patchStep, patchFlow, setFlowGraph, select } = useStore()
+  const { selectedNode, selectedEdge, patchStep, patchFlow, setFlowGraph, select, duplicateSteps } = useStore()
   const [view, setView] = useState<'flow' | 'actors' | 'project' | 'tpl'>('flow')
   const [nodeTab, setNodeTab] = useState<'main' | 'rules'>('main')
   const node = flow.nodes.find((n) => n.id === selectedNode)
@@ -137,7 +138,7 @@ function Inspector({ onClose }: { onClose: () => void }) {
             <label>Trigger<input value={flow.trigger} placeholder="Apa yang memulai flow ini?" onChange={(e) => patchFlow(flow.id, { trigger: e.target.value })} /></label>
             <label>Deskripsi<textarea rows={4} value={flow.description} onChange={(e) => patchFlow(flow.id, { description: e.target.value })} /></label>
             <label>Referensi (docs / catatan integrasi)<textarea rows={6} value={flow.references ?? ''} placeholder="URL docs, endpoint, catatan versi API" onChange={(e) => patchFlow(flow.id, { references: e.target.value })} /></label>
-            <p className="muted small">Klik node untuk mengedit detailnya. Seret node ke lane lain untuk memindahkan tanggung jawab ke aktor lain. Tarik dari titik di sisi kanan node untuk menyambungkan.</p>
+            <p className="muted small">Klik node untuk mengedit detailnya. Seret node ke lane lain untuk memindahkan tanggung jawab ke aktor lain (lane tujuan menyala saat diseret). Ctrl+D menduplikat step terpilih. Tarik dari titik di sisi kanan node untuk menyambungkan.</p>
           </>
         )}
       </aside>
@@ -194,6 +195,7 @@ function Inspector({ onClose }: { onClose: () => void }) {
           <label>SLA / timeout<input value={d.sla} placeholder="maks 1x24 jam" onChange={(e) => patchStep(node.id, { sla: e.target.value })} /></label>
         </>
       )}
+      <button title="Salin step ini (Ctrl+D)" onClick={() => duplicateSteps([node.id])}>Duplikat step</button>
       <button className="danger" onClick={() => {
         setFlowGraph(flow.id, { nodes: flow.nodes.filter((n) => n.id !== node.id), edges: flow.edges.filter((e) => e.source !== node.id && e.target !== node.id) })
         select(null, null)
@@ -205,7 +207,7 @@ function Inspector({ onClose }: { onClose: () => void }) {
 function Canvas() {
   const p = useProject()
   const flow = useFlow()
-  const { selectedNode, selectedEdge, select, setFlowGraph, addStep, patchStep, picker, setPicker, autoLayout, pushHistory, holdHistory, undo, redo } = useStore()
+  const { selectedNode, selectedEdge, select, setFlowGraph, addStep, patchStep, picker, setPicker, autoLayout, pushHistory, holdHistory, undo, redo, copySteps, pasteSteps, duplicateSteps } = useStore()
   const canUndo = useStore((s) => s.past.length > 0)
   const canRedo = useStore((s) => s.future.length > 0)
   const { setViewport } = useReactFlow()
@@ -218,6 +220,29 @@ function Canvas() {
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
   }, [closeAll])
+  // step terpilih: yang bertanda selected (multi-pilih) atau step yang sedang dibuka di panel
+  const selectedIds = useCallback(() => {
+    const st = useStore.getState()
+    const f = st.projects.find((x) => x.id === st.projectId)?.flows.find((x) => x.id === st.flowId)
+    const ids = f ? f.nodes.filter((n) => n.selected).map((n) => n.id) : []
+    if (!ids.length && st.selectedNode) ids.push(st.selectedNode)
+    return ids
+  }, [])
+  // Ctrl+C / Ctrl+V / Ctrl+D untuk step. Tidak aktif saat mengetik di kolom isian.
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable)) return
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+      const k = e.key.toLowerCase()
+      if (k === 'c') { const ids = selectedIds(); if (ids.length) { copySteps(ids); e.preventDefault() } }
+      else if (k === 'v') { if (pasteSteps().length) e.preventDefault() }
+      else if (k === 'd') { const ids = selectedIds(); if (ids.length) { duplicateSteps(ids); e.preventDefault() } }
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [selectedIds, copySteps, pasteSteps, duplicateSteps])
+  const hasSelection = !!selectedNode || flow.nodes.some((n) => n.selected)
   const laneActors = useMemo(() => {
     const order = flowLanes(p.actors.map((a) => a.id), flow.nodes)
     return order.map((id) => p.actors.find((a) => a.id === id)!)
@@ -229,13 +254,16 @@ function Canvas() {
     const z = Math.min(0.95, Math.max(0.6, (h - 20) / (Math.max(1, laneActors.length) * LANE_H + 40)))
     setViewport({ x: 200 * z + 16, y: 16, zoom: z }, { duration: 200 })
   }, [laneActors.length, setViewport])
+  // lane tujuan saat sebuah node diseret ke lane aktor lain (null = tetap di lane sendiri)
+  const [hotLane, setHotLane] = useState<number | null>(null)
+  const laneIndexAt = useCallback((y: number) => Math.min(laneActors.length - 1, Math.max(0, Math.floor((y + 40) / LANE_H))), [laneActors.length])
   const lanes: Node[] = useMemo(
     () => laneActors.map((a, i) => ({
       id: `lane-${a.id}`, type: 'lane', width: laneW, height: LANE_H, position: { x: -190, y: i * LANE_H }, draggable: false, selectable: false, focusable: false,
       zIndex: -1, style: { width: laneW, height: LANE_H, pointerEvents: 'none' as const },
-      data: { name: a.name, color: a.color, kind: a.kind, odd: i % 2 === 1 },
+      data: { name: a.name, color: a.color, kind: a.kind, odd: i % 2 === 1, moveTo: hotLane === i },
     })),
-    [laneActors, laneW],
+    [laneActors, laneW, hotLane],
   )
   const nodes = useMemo(() => [...lanes, ...flow.nodes], [lanes, flow.nodes])
   const edges = useMemo(
@@ -261,16 +289,31 @@ function Canvas() {
   }, [flow.id, flow.edges, setFlowGraph])
 
   const onNodeDragStart = useCallback(() => { pushHistory(); holdHistory(true) }, [pushHistory, holdHistory])
-  // lepas node -> pindah ke lane terdekat (otomatis ganti aktor) & snap Y
-  const onNodeDragStop = useCallback((_: unknown, n: Node) => {
-    if (n.type !== 'step') { holdHistory(false); return }
-    const li = Math.min(laneActors.length - 1, Math.max(0, Math.floor((n.position.y + 40) / LANE_H)))
+  // saat diseret: sorot lane tujuan bila node akan berpindah aktor, supaya perpindahan tidak mengejutkan
+  const onNodeDrag = useCallback((_: unknown, n: Node) => {
+    if (n.type !== 'step') return
+    const li = laneIndexAt(n.position.y)
     const a = laneActors[li]
-    if (!a) { holdHistory(false); return }
-    setFlowGraph(flow.id, { nodes: flow.nodes.map((x) => (x.id === n.id ? { ...x, position: { x: n.position.x, y: laneY(li) } } : x)) })
-    if (a.id !== (n.data as StepNode['data']).actorId) patchStep(n.id, { actorId: a.id })
+    const next = a && a.id !== (n.data as StepNode['data']).actorId ? li : null
+    setHotLane((h) => (h === next ? h : next))
+  }, [laneActors, laneIndexAt])
+  // lepas node -> pindah ke lane terdekat (otomatis ganti aktor) & snap Y. Berlaku untuk semua node yang ikut terseret (multi-pilih).
+  const onNodeDragStop = useCallback((_: unknown, n: Node, dragged: Node[]) => {
+    setHotLane(null)
+    const moved = (dragged?.length ? dragged : [n]).filter((x) => x.type === 'step')
+    const place = new Map<string, { x: number; y: number }>()
+    const toActor: [string, string][] = []
+    for (const m of moved) {
+      const li = laneIndexAt(m.position.y)
+      const a = laneActors[li]
+      if (!a) continue
+      place.set(m.id, { x: m.position.x, y: laneY(li) })
+      if (a.id !== (m.data as StepNode['data']).actorId) toActor.push([m.id, a.id])
+    }
+    if (place.size) setFlowGraph(flow.id, { nodes: flow.nodes.map((x) => (place.has(x.id) ? { ...x, position: place.get(x.id)! } : x)) })
+    toActor.forEach(([id, actorId]) => patchStep(id, { actorId }))
     holdHistory(false)
-  }, [laneActors, flow.id, flow.nodes, setFlowGraph, patchStep, holdHistory])
+  }, [laneActors, laneIndexAt, flow.id, flow.nodes, setFlowGraph, patchStep, holdHistory])
 
   const add = (k: StepKind, actorId: string) => {
     const prev = selectedNode
@@ -297,12 +340,14 @@ function Canvas() {
           <button title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={undo}>Undo</button>
           <button title="Redo (Ctrl+Shift+Z)" disabled={!canRedo} onClick={redo}>Redo</button>
           <button title="Rapikan posisi node" onClick={() => { autoLayout(); setTimeout(resetView, 50) }}>Rapikan</button>
+          <button title="Duplikat step terpilih (Ctrl+D). Salin: Ctrl+C, tempel: Ctrl+V. Pilih beberapa dengan Ctrl+klik atau Shift+seret." disabled={!hasSelection} onClick={() => { const ids = selectedIds(); if (ids.length) duplicateSteps(ids) }}>Duplikat</button>
           <button title="Aktor, flow, project" onClick={() => { select(null, null); setPicker(false); setSide(true) }}>Pengaturan</button>
           <button className="fab" title="Tambah step" onClick={() => { setSide(false); setPicker(true) }}>+</button>
         </div>
         <ReactFlow
           nodes={nodes} edges={edges} nodeTypes={nodeTypes}
-          onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeDragStart={onNodeDragStart} onNodeDragStop={onNodeDragStop}
+          onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeDragStart={onNodeDragStart} onNodeDrag={onNodeDrag} onNodeDragStop={onNodeDragStop}
+          snapToGrid snapGrid={[20, 20]}
           onNodeClick={(_, n) => { if (n.type === 'step') { select(n.id, null); setPicker(false) } }}
           onEdgeClick={(_, e) => { select(null, e.id); setPicker(false) }}
           onPaneClick={() => select(null, null)}
